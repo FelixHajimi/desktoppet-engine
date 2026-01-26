@@ -103,3 +103,8 @@ You are free to **modify, distribute, and use commercially**, provided you **ret
 ## 📄 License
 
 See the full license in the [`LICENSE`](./LICENSE) file.
+
+## 🙇‍ Special thanks
+### Artist: 
+- 残月
+- 星源
