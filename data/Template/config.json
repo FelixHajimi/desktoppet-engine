@@ -1,9 +1,8 @@
 {
   "name": "桌宠",
   "version": "0.0",
-  "author": "夕阳山外山(插件)",
-  "imagePath": "./data/Template/res/",
+  "author": "你",
   "acc": [0, 0.5],
   "fri": [1, 0],
-  "plugin": ["./data/Template/plugin/main/"]
+  "plugin": ["main"]
 }
