@@ -61,7 +61,7 @@ def createLog(msg: str, level: int = 1):
 class Window(QtWidgets.QWidget):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle(data["name"])
+        self.setWindowTitle(config["name"])
         self.setWindowIcon(QtGui.QIcon(f"./data/{setting["desktopPet"]}/res/icon.gif"))
         self.setWindowFlags(
             QtCore.Qt.WindowType.WindowStaysOnTopHint
@@ -72,12 +72,9 @@ class Window(QtWidgets.QWidget):
 
         self.nowMousePos = [0, 0]
         self.lastMousePos = [0, 0]
-
         self.position = [(screenWidth - 128) // 2, screenHeight - 128]
         self.motion = [0, 0]
         self.pause = False
-        self.pressed = False
-
         self.showBox = False
 
         self.mainTimer = QtCore.QTimer(self)
@@ -114,7 +111,7 @@ class Window(QtWidgets.QWidget):
 
                 def itemFunc(f=entry):
                     def _():
-                        getattr(f, "create")(
+                        getattr(f, "enter")(
                             self.image,
                             self.mainTimer,
                             self.physicsTimer,
@@ -150,8 +147,8 @@ class Window(QtWidgets.QWidget):
         self.position = self.state["position"]
         if not self.pause:
             if (
-                abs(self.state["motion"][0]) <= data["acc"][0]
-                and abs(self.state["motion"][1]) <= data["acc"][1]
+                abs(self.state["motion"][0]) <= config["acc"][0]
+                and abs(self.state["motion"][1]) <= config["acc"][1]
             ):
                 self.loadMovie(f"./data/{setting["desktopPet"]}/res/basic/stand.gif")
             else:
@@ -169,56 +166,50 @@ class Window(QtWidgets.QWidget):
         # 物理时钟循环
 
         # 重力模拟
-        self.state["motion"][0] += data["acc"][0]
-        self.state["motion"][1] += data["acc"][1]
+        self.state["motion"][0] += config["acc"][0]
+        self.state["motion"][1] += config["acc"][1]
 
         # 速度预处理
         if self.state["motion"][0] > screenWidth - (self.state["position"][0] + 128):
-            self.state["motion"][0] = 0
+            self.state["motion"][0] = (-self.state["motion"][0]) * (
+                config["ela"][1] / 100
+            )
             self.state["position"][0] = screenWidth - 128
         elif -self.state["motion"][0] > self.state["position"][0]:
-            self.state["motion"][0] = 0
+            self.state["motion"][0] = (-self.state["motion"][0]) * (
+                config["ela"][1] / 100
+            )
             self.state["position"][0] = 0
         elif self.state["motion"][1] > screenHeight - (self.state["position"][1] + 128):
-            self.state["motion"][1] = 0
+            self.state["motion"][1] = (-self.state["motion"][1]) * (
+                config["ela"][0] / 100
+            )
             self.state["position"][1] = screenHeight - 128
         elif -self.state["motion"][1] > self.state["position"][1]:
-            self.state["motion"][1] = 0
+            self.state["motion"][1] = (-self.state["motion"][1]) * (
+                config["ela"][0] / 100
+            )
             self.state["position"][1] = 0
-
-        # 碰墙检测
-        if self.state["position"][0] < 0:
-            self.state["position"][0] = 0
-            self.state["motion"][0] = 0
-        elif self.state["position"][1] < 0:
-            self.state["position"][1] = 0
-            self.state["motion"][1] = 0
-        elif self.state["position"][0] > screenWidth - 128:
-            self.state["position"][0] = screenWidth - 128
-            self.state["motion"][0] = 0
-        elif self.state["position"][1] > screenHeight - 128:
-            self.state["position"][1] = screenHeight - 128
-            self.state["motion"][1] = 0
 
         # 摩擦力
         if (
             self.state["position"][0] == 0
             or self.state["position"][0] == screenWidth - 128
         ):
-            if abs(self.state["motion"][1]) < data["fri"][1]:
+            if abs(self.state["motion"][1]) < config["fri"][1]:
                 self.state["motion"][1] = 0
             else:
-                self.state["motion"][1] += data["fri"][1] * (
+                self.state["motion"][1] += config["fri"][1] * (
                     (-1) ** (self.state["motion"][1] > 0)
                 )
         elif (
             self.state["position"][1] == 0
             or self.state["position"][1] == screenHeight - 128
         ):
-            if abs(self.state["motion"][0]) < data["fri"][0]:
+            if abs(self.state["motion"][0]) < config["fri"][0]:
                 self.state["motion"][0] = 0
             else:
-                self.state["motion"][0] += data["fri"][0] * (
+                self.state["motion"][0] += config["fri"][0] * (
                     (-1) ** (self.state["motion"][0] > 0)
                 )
 
@@ -264,13 +255,13 @@ class Window(QtWidgets.QWidget):
         def about():
             QtWidgets.QMessageBox.about(
                 self,
-                f"关于{data["name"]}",
-                f"桌宠名字: {data["name"]}\n版本号: v{data["version"]}\n作者: {data["author"]}",
+                f"关于{config["name"]}",
+                f"桌宠名字: {config["name"]}\n版本号: v{config["version"]}\n作者: {config["author"]}",
             )
 
         menuDict = {
             "退出": {"__type__": "command", "__func__": self.close},
-            f"关于{data["name"]}": {"__type__": "command", "__func__": about},
+            f"关于{config["name"]}": {"__type__": "command", "__func__": about},
         }
         createLog("已创建基础右键菜单")
 
@@ -283,7 +274,7 @@ class Window(QtWidgets.QWidget):
                 def itemFunc(f=entry):
                     def _():
                         try:
-                            getattr(f, "create")(
+                            getattr(f, "enter")(
                                 self.image,
                                 self.mainTimer,
                                 self.physicsTimer,
@@ -302,9 +293,7 @@ class Window(QtWidgets.QWidget):
                     "__type__": "command",
                     "__func__": itemFunc(),
                 }
-                createLog(
-                    f"桌宠 {plugin.pluginName} 插件的 {displayName} 功能已添加"
-                )
+                createLog(f"桌宠 {plugin.pluginName} 插件的 {displayName} 功能已添加")
 
         if setting["debug"]:
             if self.showBox:
@@ -329,7 +318,7 @@ class Window(QtWidgets.QWidget):
             }
         menu = menuGenerate(self, menuDict)
         menu.exec(globalPos)
-        createLog(f"{setting["desktopPet"]}:{data["name"]} 桌宠右键菜单已显示")
+        createLog(f"{setting["desktopPet"]}:{config["name"]} 桌宠右键菜单已显示")
 
 
 # 导入数据
@@ -339,7 +328,9 @@ for key in ["desktopPet", "debug"]:
         logging.error(f"setting.json 文件没有 {key} 键!")
         exit()
 
-data = json.load(open(f"./data/{setting["desktopPet"]}/config.json", encoding="utf-8"))
+config = json.load(
+    open(f"./data/{setting["desktopPet"]}/config.json", encoding="utf-8")
+)
 for key in [
     "name",
     "version",
@@ -348,13 +339,13 @@ for key in [
     "fri",
     "plugin",
 ]:
-    if not key in data:
+    if not key in config:
         logging.error(f"config.json 文件没有 {key} 键!")
         exit()
 
 pluginList = []
-if "plugin" in data:
-    for path in data["plugin"]:
+if "plugin" in config:
+    for path in config["plugin"]:
         spec = util.spec_from_file_location(
             "plugin", f"./data/{setting["desktopPet"]}/plugin/{path}/main.py"
         )
