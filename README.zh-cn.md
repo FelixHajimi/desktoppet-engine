@@ -1,127 +1,82 @@
-## DesktopPet-Engine（桌宠引擎）
+# DesktopPet-Engine（桌宠引擎）
 
 [![GitHub Repo stars](https://img.shields.io/github/stars/FelixHajimi/desktoppet-engine?style=social)](https://github.com/FelixHajimi/desktoppet-engine)
 [![GitHub forks](https://img.shields.io/github/forks/FelixHajimi/desktoppet-engine?style=social)](https://github.com/FelixHajimi/desktoppet-engine)
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://www.apache.org/licenses/LICENSE-2.0)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
-一个轻量级的桌宠加载引擎，支持物理模拟、插件扩展、国际化、日志记录。让任何角色都能在你的桌面上活过来。
-
----
-
-## 它能干什么
-
-### 对于用户
-
-- **桌面宠物**：一个会重力下落、会弹跳、有物理碰撞的桌面小可爱
-- **拖拽互动**：按住左键拖起来扔出去，它会物理弹跳
-- **多状态动画**：站立、下落、被拖拽 —— 每个状态自动切换对应动画
-- **插件扩展**：支持加载插件，让桌宠能做更多事（比如定时提醒、天气显示等）
-- **多语言**：内置多语言支持，按需配置
-- **窗口置顶**：始终悬浮在桌面最上层，不会被其他窗口挡住
-
-### 对于开发者
-
-- **角色包即开即用**：只需准备图片资源和一份 `config.json`，无需写代码
-- **自由定义物理参数**：重力加速度、弹性系数、摩擦力全都可以调
-- **插件系统**：支持 Python 插件，可以扩展任意交互逻辑
-- **调试模式**：开启后显示碰撞箱、输出运行参数，方便调优
+一个基于 Qt（通过 `qtpy`）的轻量桌宠引擎。无边框、透明背景、始终置顶的小窗口，会受重力下落、碰屏幕边缘反弹、被鼠标甩出后带着速度继续飞，并播放 GIF 动画。桌宠是纯数据，其余能力全部来自 zip 打包的 Python 插件。
 
 ---
 
-## 项目目录
+## 功能
 
-```text
-├─ data/                      存放所有桌宠的根目录
-│  └─ 桌宠目录/                单个桌宠对象
-│     ├─ config.json          桌宠配置
-│     ├─ plugin/              桌宠插件
-│     │  └─ [插件名]/          单个插件对象
-│     │     └─ enter.py       插件入口
-│     └─ res/                 桌宠资源文件
-│        ├─ drop.gif          掉落动画
-│        ├─ icon.gif          窗口图标
-│        └─ stand.gif         站立动画
-├─ languageMap.json           国际化语言表
-├─ main.py                    主程序
-├─ setting.json               启动配置
-└─ last.log                   运行日志
-```
+**给用户**
+
+- **桌面宠物**：受重力下落、碰到屏幕边缘反弹、落地后因摩擦减速
+- **拖拽甩出**：松开左键后，按你甩动的速度继续飞
+- **状态动画**：静止与运动两种动画随当前速度自动切换
+- **右键菜单**：退出、关于，以及每个已加载插件各自的一组菜单
+- **始终置顶**：不会被其他窗口压住
+- **多语言**：内置中文与英文，改一个配置项即可切换
+
+**给开发者**
+
+- **桌宠即数据包**：一份 `config.json` 加几张 GIF，不用写代码
+- **物理参数可调**：加速度、四边弹性、四边摩擦
+- **zip 插件系统**：插件是 Python 包，直接从 zip 读进内存运行，不落盘解压
+- **声明式菜单**：插件用一个列表结构就能发布自己的全部菜单
 
 ---
 
-## 如何开始
+## 环境要求
 
-### 运行程序
-
-**方式一：使用打包程序**
-
-普通用户可以直接下载打包后的可执行文件，解压后双击运行即可。
-
-**方式二：源码运行**
-
-你需要有 Python 环境并安装 PySide6：
+- Python 3.8 及以上
+- `qtpy`，以及它支持的任一 Qt 绑定（`PySide6`、`PyQt5`、`PySide2`、`PyQt6`）
 
 ```bash
-pip install PySide6
+pip install PySide6 qtpy
+```
+
+Windows 7 上请选择仍支持它的绑定，例如 `pip install PyQt5 qtpy`。
+
+---
+
+## 快速开始
+
+```bash
+cd .src
 python main.py
 ```
 
-运行成功则会显示存放在 `res/` 中的桌宠素材。
+首次启动时引擎会自动补齐缺失的 `data/` 目录骨架，随后按 `data/setting.json` 的 `load_pet` 加载对应桌宠。
 
-### 基础配置
-
-#### 启动设置（`setting.json`）
-
-```json
-{
-  "desktopPet": "Example",
-  "dataDir": "data",
-  "imageSize": [128, 128],
-  "language": "zh-cn",
-  "logPath": "./last.log",
-  "logLevel": 0
-}
+```
+.src/
+├─ main.py
+└─ data/
+   ├─ setting.json     启动配置
+   ├─ language.json    引擎界面文案
+   ├─ pets/[桌宠]/     config.json + resource/image
+   ├─ plugin/          全局插件，.zip 形式
+   └─ resource/image/  兜底素材：icon/ 与 movie/
 ```
 
-| 键           | 描述                 |
-| ------------ | -------------------- |
-| `desktopPet` | 启动后加载的桌宠名称 |
-| `dataDir`    | 桌宠数据目录         |
-| `imageSize`  | 桌宠显示尺寸         |
-| `language`   | 界面语言             |
-| `logPath`    | 日志文件路径         |
-| `logLevel`   | 日志输出等级         |
+---
 
-#### 桌宠配置（`data/[桌宠名]/config.json`）
+## 文档
 
-```json
-{
-  "name": "Example",
-  "version": "1.0.0",
-  "author": "YourName",
-  "acc": [0, 1.2],
-  "fri": {
-    "top": 2,
-    "bottom": 3,
-    "left": 0,
-    "right": 0
-  },
-  "ela": {
-    "top": 0,
-    "bottom": 5,
-    "left": 10,
-    "right": 10
-  },
-  "plugin": []
-}
-```
+详细说明在 [`docs/zh-cn/`](docs/zh-cn/README.md)：开始使用、制作桌宠、插件开发、插件 API、内置插件、多语言与常见问题。
 
-| 键        | 描述           | 推荐值                           |
-| --------- | -------------- | -------------------------------- |
-| `name`    | 桌宠名称       | -                                |
-| `version` | 版本号         | -                                |
-| `author`  | 作者           | -                                |
-| `acc`     | 重力加速度     | `[0, 0.8~2]`                     |
-| `fri`     | 摩擦力         | `top/bottom=1~5`，`left/right=0` |
-| `ela`     | 弹性系数       | `bottom=5`，`left/right=10`      |
-| `plugin`  | 加载的插件列表 | `[]`                             |
+---
+
+## 打包插件
+
+插件只从 `data/plugin/` 下的 `.zip` 读取。源码目录留着继续编辑，压缩包放在它旁边、与目录同名，且内容必须在压缩包根目录——也就是说 `config.json` 与 `enter.py` 要直接位于 `Test.zip` 内。
+
+以 `_` 开头的目录是模板，不用于发布。工作副本里有一个能一键完成打包的本地脚本（`_package.py`），但 `.gitignore` 会排除所有 `_*` 路径，因此它不在仓库里——用任意压缩工具手动打包即可。
+
+---
+
+## 许可证
+
+Apache License 2.0，全文见 [LICENSE](LICENSE)。
