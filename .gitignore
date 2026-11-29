@@ -2,6 +2,7 @@
 *.log
 .package
 _*
+.vscode
 
 # Python
 __pycache__
