@@ -1,0 +1,96 @@
+# Localization
+
+Text is split into two layers: the engine's own strings live in `data/language.json`, and each plugin's strings live in its own `language.json` inside the zip. Both use the same lookup rules.
+
+## Language codes
+
+`language` in `data/setting.json` selects the current language. Two are built in:
+
+| Code | Language |
+|---|---|
+| `zh-cn` | Simplified Chinese |
+| `en-us` | English |
+
+The code is just a string, so a new language needs no engine change — only new entries in the tables.
+
+## Engine strings: data/language.json
+
+The file is a dictionary of "key → per-language text":
+
+```json
+{
+    "main.menu.exit": {
+        "zh-cn": "退出",
+        "en-us": "Exit"
+    }
+}
+```
+
+Keys the engine uses:
+
+| Key | Where it appears |
+|---|---|
+| `main.menu.exit` | The Exit entry in the context menu |
+| `main.menu.about` | The About entry in the context menu |
+| `main.about.title` | Prefix of the About dialog title |
+| `main.about.id` / `name` / `description` / `author` / `icon` / `pet_size` / `load_plugin` | Field labels in the About dialog |
+| `main.about.acceleration` / `elasticity` / `friction` | Physics paragraphs in the About dialog |
+| `main.direction.top` / `bottom` / `left` / `right` | Edge names inside the physics paragraphs |
+
+The file is created as `{}` on first launch, and every key is optional: missing ones fall back to the English literal hard-coded in the engine.
+
+## Plugin strings: language.json
+
+Ship a `language.json` next to `config.json` inside the plugin zip, in the same format:
+
+```json
+{
+    "template.menu": {
+        "zh-cn": "你好，世界！",
+        "en-us": "Hello world!"
+    },
+    "template.message": {
+        "zh-cn": "你好，世界！",
+        "en-us": "Hello world!"
+    }
+}
+```
+
+Plugins read it through `api.translater()`:
+
+```python
+translator = api.translater()
+label = translator.exec("template.menu", "Hello world!")
+```
+
+Convention: prefix keys with the plugin id or a stable prefix (for example `command_line.menu`, `devtools.button.load`). Each plugin reads only its own `language.json` and tables are never shared across plugins, so a duplicate key cannot leak into another plugin; the prefix is for clarity in logs, error messages and when copying code between packages.
+
+## Fallback rules
+
+`exec(key, fallback)` tries, in order:
+
+1. the text for the current `language`;
+2. the text for `en-us`;
+3. the `fallback` string passed by the caller.
+
+If the key is absent altogether, `fallback` is used. Its default is an empty string, so always pass one unless an empty label is acceptable.
+
+A plugin without `language.json` gets `None` from `api.translater()`. Do not call `exec` on that — either ship the file or check the return value first.
+
+## Adding a language
+
+1. Put the new code in `language` in `data/setting.json`, for example `ja-jp`.
+2. Add that language to every key in `data/language.json`; anything left out falls back to `en-us` per field.
+3. Add the same language to each plugin's `language.json`.
+
+A pet's `description` in `config.json` is also a "language → text" map. The About dialog picks the current `language` and falls back to `en-us`; that logic belongs to the engine, plugins cannot change it.
+
+## Relation to pet metadata
+
+A pet's `name` is a single string and is not localized; only `description` is. To make the name follow the language, implement it in a plugin (for example by setting the window title), since the engine exposes no field for it.
+
+## Next steps
+
+- Using the translator in plugins: [Plugin API](plugin-api.md)
+- Package layout and entry file: [Plugins](plugins.md)
+- Language not applied: [FAQ](faq.md)
