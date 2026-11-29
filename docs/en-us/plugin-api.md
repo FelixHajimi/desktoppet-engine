@@ -68,9 +68,8 @@ Note that a `#` item's menu text comes from the `label` given to `ElementItem`; 
 | `physical_sim` | Whether physics runs. `False` while dragging, `True` again after release |
 | `anim_switch` | Whether idle/moving animation switching is enabled |
 | `last_pos` | Previous frame's global cursor position, used to derive drag velocity |
-| `pet_config` | Live copy of the pet's configuration, see below |
 
-`pet_config` mirrors `data/pets/[pet]/config.json`: `id`, `name`, `description`, `author`, `icon`, `pet_size`, `load_plugin`, `acceleration`, `elasticity`, `friction`. Changing it affects the running pet — setting `acceleration` to `[0, 0]` freezes it in place — and nothing is written back to disk.
+The pet configuration no longer hangs off `api.v`; it is a module-level `pet_config` global. Plugins that need it can read `sys.modules["__main__"].pet_config`, or use the size and edges already exposed by `api.main_window`. The fields mirror `data/pets/[pet]/config.json`: `id`, `name`, `description`, `author`, `icon`, `version`, `pet_size`, `load_plugin`, `acceleration`, `elasticity`, `friction`. Changing it affects the running pet — setting `acceleration` to `[0, 0]` freezes it in place — and nothing is written back to disk.
 
 Physics values are plain containers (`list`, `dict`), so plugins may mutate them in place or replace them outright; both work.
 
@@ -103,7 +102,7 @@ text = translator.exec("myplugin.title", "Title")
 
 - `Core.PluginMenuItemTemplate`: a base class for template items whose `init()` and `trigger()` are empty; inherit it to skip writing both.
 - `Core.Variable` / `Core.MainWindow` / `Core.Translater`: type stubs for annotations only, never instantiate them.
-- A module-level `destroy()`: the engine does not call it. Put cleanup in a menu action, a window `closeEvent`, or your own unload flow instead — which is what DevTools does.
+- A module-level `destroy()`: called once whenever the plugin is unloaded (`PluginManager.unload` checks `hasattr(module, "destroy")`). Use it for cleanup such as stopping timers, closing windows or flushing state.
 
 ## Next steps
 

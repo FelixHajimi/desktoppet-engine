@@ -8,7 +8,7 @@ A pet is a folder under `data/pets/` containing a `config.json` and an image dir
 data/pets/Test/
 ├─ config.json          required
 ├─ resource/image/      required: idle.gif, moving.gif, icon.gif
-└─ plugin/              optional: pet-scoped plugin zips
+└─ plugin/              optional: pet-scoped plugin zips (created by the engine, not loaded in the current version)
 ```
 
 The folder name is free-form; the engine identifies pets by the `id` inside `config.json`.
@@ -25,8 +25,9 @@ The folder name is free-form; the engine identifies pets by the `id` inside `con
     },
     "author": "FelixHajimi",
     "icon": "",
+    "version": ["pre-0.0.1"],
     "pet_size": [128, 128],
-    "load_plugin": ["test", "devtools"],
+    "load_plugin": ["devtools"],
     "acceleration": [0, 1],
     "elasticity": {
         "left": 15,
@@ -46,13 +47,14 @@ The folder name is free-form; the engine identifies pets by the `id` inside `con
 | `description` | `{language: text}` | Text for the About dialog; one language is enough | - |
 | `author` | string | Shown in the About dialog | - |
 | `icon` | string | File name used as the window icon; an empty string means the global default | - |
+| `version` | `[version, ...]` | Engine versions this pack supports. Must contain the engine's `VERSION` (`pre-0.0.1`), otherwise startup exits immediately | `["pre-0.0.1"]` |
 | `pet_size` | `[w, h]` | Window size and animation scale, in pixels | `[128, 128]` |
 | `load_plugin` | `[id, ...]` | Plugin ids loaded at startup | `[]` |
 | `acceleration` | `[x, y]` | Added to velocity every frame; positive `y` is downward | `[0, 0.8~2]` |
 | `elasticity` | `{edge: percent}` | Percentage of velocity kept when hitting that edge | `bottom=10`, `left/right=15` |
 | `friction` | `{edge: pixels}` | Velocity removed per frame while touching that edge | `bottom=5`, others `0` |
 
-Only list the edges you care about in `elasticity` and `friction`; missing edges are filled with `0` at the start of every frame. All other keys have no defaults, and a missing one aborts construction of the config object, see the [FAQ](faq.md).
+Only list the edges you care about in `elasticity` and `friction`; missing edges are filled with `0` at the start of every frame. `version` is checked once at startup: if the engine's `VERSION` is not listed, the process exits without a message, so old packs need the new version added after an engine upgrade. All other keys have no defaults, and a missing one aborts construction of the config object, see the [FAQ](faq.md).
 
 ## Assets
 

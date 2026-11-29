@@ -1,26 +1,12 @@
 # Bundled Plugins
 
-Four plugins ship under `data/plugin/`, each with its source folder and a built zip side by side. The sample pet `Test` loads `test` and `devtools`; the other two work but are not loaded by default.
+Three plugins ship under `data/plugin/`, each with its source folder and a built zip side by side. The sample pet `Test` loads only `devtools`; the other two work but are not loaded by default.
 
 | Folder | Id | Purpose |
 |---|---|---|
-| `Test` | `test` | A message submenu demonstrating nested submenus and four dialogs |
 | `CommandLine` | `command-line` | A console running one engine command per line, for live tuning |
 | `DevTools` | `devtools` | A plugin panel to load, unload, reload and inspect configs |
-| `_Template` | `template` | A blank starting point with full annotations |
-
-## Test: the smallest menu example
-
-The context menu gains a "Message" submenu with four dialogs:
-
-| Item | Dialog |
-|---|---|
-| Information | `QMessageBox.information` |
-| Warning | `QMessageBox.warning` |
-| Error | `QMessageBox.critical` |
-| Question | `QMessageBox.question` |
-
-Its source demonstrates three things: naming a submenu with `ContainerItemHead`, packing several `#` items into one submenu, and routing labels through the translator. It is the best first reference.
+| `Template` | `template` | A blank starting point with full annotations |
 
 ## CommandLine: live tuning
 
@@ -84,7 +70,7 @@ Choosing "DevTools" opens a 720×440 window: a table of plugins on the left, con
 |---|---|
 | `Id` | Plugin id |
 | `Name` | Plugin name from `config.json` |
-| `Loaded` | `yes` or blank |
+| `Loaded` | `yes` when loaded (localized), otherwise blank |
 
 Available actions:
 
@@ -95,18 +81,18 @@ Available actions:
 - **All plugins**: with this checked, Load / Unload / Reload apply to every plugin except DevTools itself.
 - **Double-click a row**: shows that plugin's `config.json` in the detail pane.
 
-It refuses to operate on itself, so the panel cannot uninstall itself. Candidates come from loaded plugins plus zips in `data/plugin/` and every pet's `plugin/` folder, so an unloaded plugin can still be loaded from here.
+It refuses to operate on itself, so the panel cannot uninstall itself. Candidates come from loaded plugins plus zips in `data/plugin/`, so an unloaded plugin can still be loaded from here.
 
-## _Template: copy and go
+## Template: copy and go
 
-`_Template` is a minimal working plugin: a single `HelloWorld` template item that pulls its text through the translator and prints to standard output. It also carries an annotated `plugin.py` stub so the editor completes `api`, `Core` and the rest.
+`Template` is a minimal working plugin: a single `HelloWorld` template item that pulls its text through the translator and prints to standard output. It also carries an annotated `plugin.py` stub so the editor completes `api`, `Core` and the rest.
 
 Steps:
 
-1. Copy the `_Template` folder, rename it and **drop the underscore** (underscore folders are skipped by the packaging helper and are not meant for distribution).
-2. Update `config.json`: `id`, `name`, `description`, `author`.
+1. Copy the `Template` folder and rename it.
+2. Update `config.json`: `id`, `name`, `description`, `author`, `version`.
 3. Rewrite the menu items and behavior in `enter.py`, adding a `language.json` if needed.
-4. Zip it into `data/plugin/` and add the new id to the pet's `load_plugin`.
+4. Run `python package.py` from `.src` to rebuild the zips, then add the new id to the pet's `load_plugin`.
 
 The engine reads only zips, so a source folder without an archive is never loaded; packaging rules are in [Plugins](plugins.md).
 

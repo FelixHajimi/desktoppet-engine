@@ -23,5 +23,5 @@ These pages describe the current `dev` implementation: a Qt-based desktop pet ru
 ## Terms
 
 - **Pet**: a pack under `data/pets/` that defines appearance, size, physics parameters and which plugins to load.
-- **Plugin**: a zip under `data/plugin/` (global) or `data/pets/[pet]/plugin/` (pet-scoped); once loaded it contributes items to the right-click menu.
+- **Plugin**: a zip under `data/plugin/`; once loaded it contributes items to the right-click menu.
 - **`api`**: the object the engine injects while loading a plugin, and the plugin's only gateway into the engine.

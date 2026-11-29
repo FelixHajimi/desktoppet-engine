@@ -73,7 +73,7 @@ Detailed guides live under [`docs/en-us/`](docs/en-us/README.md): getting starte
 
 Plugins are read only from `.zip` files under `data/plugin/`. Keep the source folder for editing, but ship the archive next to it, named after the folder: the contents must sit at the archive root, so `config.json` and `enter.py` are directly inside `Test.zip`.
 
-Folders starting with `_` are templates and are not meant to be shipped. A local helper that performs this packaging in one command (`_package.py`) exists in the working copy, but `.gitignore` excludes all `_*` paths, so it is not part of the repository — do the zipping with any archiver.
+Folders starting with `_` are templates and are not meant to be shipped. The repository ships `package.py`: run `python package.py` from `.src` and it clears stale zips, then repacks every folder not starting with `_` into an archive of the same name.
 
 ---
 

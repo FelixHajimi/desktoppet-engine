@@ -1,6 +1,6 @@
 # Plugins
 
-A plugin is a Python package zipped into a `.zip` under `data/plugin/` (global) or `data/pets/[pet]/plugin/` (pet-scoped). The engine reads the archive in place, never extracting it to disk, assembles the modules in memory and executes the entry file.
+A plugin is a Python package zipped into a `.zip` under `data/plugin/`. The engine reads the archive in place, never extracting it to disk, assembles the modules in memory and executes the entry file.
 
 ## Package layout
 
@@ -21,6 +21,7 @@ data/plugin/Example/
 {
     "id": "template",
     "allow_load": ["*"],
+    "version": ["pre-0.0.1"],
     "description": {
         "zh-cn": "插件模板",
         "en-us": "Plugin template"
@@ -37,7 +38,8 @@ data/plugin/Example/
 | Key | Description |
 |---|---|
 | `id` | Unique id used in the pet's `load_plugin` and by DevTools |
-| `allow_load` | Declares which pet ids may load this plugin, `["*"]` meaning any. **The engine does not enforce it today**; it is a convention for tooling and future constraints |
+| `allow_load` | Pet ids allowed to load this plugin, `["*"]` meaning any. **`load()` enforces it**: when the current pet's `id` is not listed, the plugin is not loaded |
+| `version` | Engine versions this plugin supports. Must contain the engine's `VERSION` (`pre-0.0.1`), otherwise `load()` returns `False` |
 | `name` | Localized plugin name, used in menus and tool panels |
 | `description` | Localized description for tooling |
 | `author` | Author |
@@ -76,16 +78,18 @@ Points to keep in mind:
 
 The engine runs two steps per id:
 
-1. **`load(id)`**: searches pet-scoped zips first, then global ones, reading each `config.json` and comparing `id`; on a hit it keeps the zip handle. Returns `False` when nothing matches.
-2. **`init(id)`**: creates a module package named `plugin_[id]` and registers it in `sys.modules`; loads every `.py` in the zip root except the entry file and `__init__.py` as a submodule; builds the `api` object; finally executes the entry file.
+1. **`load(id)`**: walks the zips under `data/plugin/`, reads each `config.json` and compares `id`; on a hit it then checks `allow_load` (the current pet id) and `version` (engine `VERSION`), and only keeps the zip handle when all three match. Any mismatch returns `False`.
+2. **`init(id)`**: creates a module package named `plugin_[id]` and registers it in `sys.modules`; loads every `.py` in the zip root except the entry file and `__init__.py` as a submodule; builds the `api` object; finally executes the entry file. Every registered name is recorded in `PluginData.modules`.
 
 At startup `Window` runs both steps for every id in `pet_config.load_plugin`. Manual loading, for example through DevTools, must also perform both.
 
-`unload(id)` only drops the engine's record; it does not touch `sys.modules`. DevTools additionally clears the modules and removes the id from `load_plugin`. `reload(id)` is `unload` plus `load` and does not run `init`.
+`unload(id)` calls the plugin module's `destroy()` when it exists, closes the zip handle, drops every module listed in `PluginData.modules` from `sys.modules`, and finally removes the engine's record. `reload(id)` runs `unload`, `load` and `init` in order and returns `False` as soon as one fails, so a half-assembled plugin is never left behind.
+
+`load` only searches `data/plugin/`; the per-pet `plugin/` directory is created but not loaded in the current version.
 
 ## Precedence
 
-Pet-scoped zips are searched before global ones, so a pet can shadow a global plugin of the same id. Only the first match for a given id is loaded.
+Only the global zips under `data/plugin/` are searched. When the same id appears in several zips, the first match in directory order wins; the rest are neither loaded nor reported.
 
 ## Menu merging
 
@@ -111,7 +115,7 @@ Plugins are read only from zips, so changes to the sources must be repackaged:
 - Naming the archive after the folder is a convention. The engine identifies plugins by the `id` in their `config.json`; the archive name does not matter.
 - Folders starting with `_` are templates and are not meant for distribution.
 
-The working copy contains a one-command helper, `_package.py`, which deletes all existing zips under `data/plugin/` and repacks every folder not starting with `_` into a zip of the same name. However `.gitignore` excludes every `_*` path, so it is never committed and is absent from a fresh clone — zip the folders with any archiver. Pet-scoped plugins under `data/pets/[pet]/plugin/` are not covered by it either.
+The working copy ships a one-command helper, `.src/package.py`: run `python package.py` from `.src` and it deletes all existing zips under `data/plugin/`, then repacks every folder not starting with `_` into a zip of the same name. It is committed, so a fresh clone has it. Pet-scoped plugins under `data/pets/[pet]/plugin/` are not covered.
 
 ## Next steps
 
