@@ -1,0 +1,11 @@
+{
+    "id": "template",
+    "allow_load": ["*"],
+    "description": {
+        "zh-cn": "插件模板：一个可直接复制的最小示例插件，演示 config.json 的字段含义、enter.py 的入口写法，以及如何通过 api.menuStructure 往右键菜单里注册自己的菜单项。新建插件时基于它改名即可。",
+        "en-us": "Plugin template:a minimal, copy-ready example plugin that shows the meaning of each config.json field, how the enter.py entry file is written, and how to register your own menu items into the context menu through api.menuStructure. Rename it to start a new plugin."
+    },
+    "author": "FelixHajimi",
+    "name": { "zh-cn": "模板", "en-us": "Template" },
+    "enter": "enter.py"
+}

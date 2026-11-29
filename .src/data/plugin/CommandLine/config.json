@@ -1,0 +1,11 @@
+{
+    "id": "command-line",
+    "allow_load": ["*"],
+    "description": {
+        "zh-cn": "命令行工具，可以通过命令操控桌宠",
+        "en-us": "Command-line tool that allows you to control the desktop pet through commands"
+    },
+    "author": "FelixHajimi",
+    "name": { "zh-cn": "命令行", "en-us": "Command Line" },
+    "enter": "enter.py"
+}

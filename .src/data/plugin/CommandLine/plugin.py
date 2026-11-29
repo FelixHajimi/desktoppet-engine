@@ -1,0 +1,214 @@
+import types
+import typing
+import zipfile
+from dataclasses import dataclass
+
+from qtpy import QtCore, QtGui, QtWidgets
+
+
+def destroy():
+    """
+    It is usually used to close the plugin and destroy the plugin's properties and methods
+    """
+
+
+class Core:
+    """
+    Store some classes and methods that are frequently used
+    """
+
+    class PluginMenuItemTemplate:
+        """
+        Base class for creating menu items
+        """
+
+        def init(self):
+            """
+            Execute "init" when the context menu is showed
+            """
+
+        def trigger(self):
+            """
+            Execute "trigger" when the menu item is clicked
+            """
+
+    @dataclass
+    class Classes:
+        """
+        Some declarative menu items
+        """
+
+        @dataclass
+        class ElementItem:
+            """
+            Function menu items
+            """
+
+            type: str
+            label: str = ""
+            callback: typing.Callable = lambda: None
+
+        @dataclass
+        class ContainerItemHead:
+            """
+            Container menu item head
+            """
+
+            type: str
+            label: str
+
+        ContainerItem = typing.List[
+            typing.Union[ContainerItemHead, "ContainerItem", ElementItem]
+        ]
+        MenuStructure = typing.List[typing.Union[ContainerItem, ElementItem]]
+
+    @dataclass
+    class Variable:
+        """
+        Properties used during program execution
+        """
+
+        press_pos: QtCore.QPoint
+        position: typing.List[int]
+        motion: typing.List[int]
+        physical_sim: bool
+        anim_switch: bool
+        last_pos: QtCore.QPoint
+
+        @dataclass
+        class PetConfig:
+            """
+            Pet properties used during program execution
+            """
+
+            id: str
+            name: str
+            description: typing.Dict[str, str]
+            author: str
+            icon: str
+            pet_size: typing.List[int]
+            load_plugin: typing.List[str]
+            acceleration: typing.List[typing.Union[float, int]]
+            elasticity: typing.Dict[str, typing.Union[float, int]]
+            friction: typing.Dict[str, typing.Union[float, int]]
+
+        pet_config: PetConfig
+
+    class Translater:
+        map: typing.Dict[str, typing.Dict[str, typing.Any]]
+        language: str
+
+        def __init__(
+            self, map: typing.Dict[str, typing.Dict[str, typing.Any]], language: str
+        ): ...
+        def exec(
+            self, key: str, fallback: str = ""
+        ) -> typing.Union[str, typing.Any]: ...
+
+    class MainWindow(QtWidgets.QWidget):
+        """
+        Program main window
+        """
+
+        class PluginManager:
+            """
+            Manage plugins
+            """
+
+            @dataclass
+            class PluginData:
+                """
+                Store some plugin data
+                """
+
+                @dataclass
+                class PluginConfig:
+                    """
+                    Plugin config loaded from config.json inside the plugin zip
+                    """
+
+                    id: str
+                    allow_load: typing.List[str]
+                    description: typing.Dict[str, str]
+                    name: typing.Dict[str, str]
+                    enter: str
+
+                id: str
+                config: PluginConfig
+                zip_file: zipfile.ZipFile
+
+            def load(self, id: str) -> bool:
+                """
+                Load plugin by id
+                """
+
+            def unload(self, id: str) -> bool:
+                """
+                Unload plugin by id
+                """
+
+            def reload(self, id: str) -> bool:
+                """
+                Reload plugin by id
+                """
+
+            def get_plugin_data(
+                self, id: str, default: typing.Any = None
+            ) -> typing.Union[PluginData, typing.Any]:
+                """
+                Get PluginData by id,use default if id is not exist
+                """
+
+            def get_plugin(
+                self, id: str, default: typing.Any = None
+            ) -> types.ModuleType:
+                """
+                Get plugin module by id,use default if id is not exist
+                """
+
+            def init(self, id: str) -> bool:
+                """
+                Initialization the plugin
+                """
+
+            def join_menu_structure(
+                self, id: str, menu_structure: "Core.Classes.MenuStructure"
+            ):
+                """
+                Put the plugin menu into the programe menu
+                """
+
+        def load_movie(self, id: str):
+            """
+            Switch the current animation by id, only reload when the file name changed,
+            then play it from the first frame
+            """
+
+        plugin_manager: PluginManager
+        pet: QtWidgets.QLabel
+        movie: QtGui.QMovie
+        main_timer: QtCore.QTimer
+
+
+class API:
+    """
+    API object injected into every plugin, the only gateway between a plugin and the engine
+    """
+
+    menu_structure: Core.Classes.MenuStructure
+    plugin_id: str
+    classes: Core.Classes
+    v: Core.Variable
+    main_window: Core.MainWindow
+    translater: Core.Translater
+
+    left_edge: int
+    right_edge: int
+    top_edge: int
+    bottom_edge: int
+
+    def __init__(self, plugin_id: str): ...
+
+
+# Shared API instance, set by the engine before the plugin entry file is executed
+api: API
