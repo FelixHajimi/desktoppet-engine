@@ -1,8 +1,0 @@
-{
-  "desktopPet": "Example",
-  "language": "zh-cn",
-  "dataDir": "./data",
-  "logPath": "./last.log",
-  "logLevel": 2,
-  "imageSize": [128, 128]
-}

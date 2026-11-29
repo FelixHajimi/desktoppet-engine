@@ -1,0 +1,19 @@
+{
+    "main.menu.exit": { "zh-cn": "退出", "en-us": "Exit" },
+    "main.menu.about": { "zh-cn": "关于", "en-us": "About" },
+    "main.about.title": { "zh-cn": "关于", "en-us": "About" },
+    "main.about.id": { "zh-cn": "ID", "en-us": "ID" },
+    "main.about.name": { "zh-cn": "名称", "en-us": "Name" },
+    "main.about.description": { "zh-cn": "描述", "en-us": "Description" },
+    "main.about.author": { "zh-cn": "作者", "en-us": "Author" },
+    "main.about.icon": { "zh-cn": "图标", "en-us": "Icon" },
+    "main.about.pet_size": { "zh-cn": "宠物尺寸", "en-us": "Pet Size" },
+    "main.about.load_plugin": { "zh-cn": "加载插件", "en-us": "Load Plugin" },
+    "main.about.acceleration": { "zh-cn": "加速度", "en-us": "Acceleration" },
+    "main.about.elasticity": { "zh-cn": "弹性", "en-us": "Elasticity" },
+    "main.about.friction": { "zh-cn": "摩擦", "en-us": "Friction" },
+    "main.direction.top": { "zh-cn": "上", "en-us": "top" },
+    "main.direction.bottom": { "zh-cn": "下", "en-us": "bottom" },
+    "main.direction.left": { "zh-cn": "左", "en-us": "left" },
+    "main.direction.right": { "zh-cn": "右", "en-us": "right" }
+}
