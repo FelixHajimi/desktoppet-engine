@@ -1,12 +1,9 @@
-# Python
-.venv
-__pycache__
-
-# Node.js
-node_modules
-
-# Other
-*.log
-
 # Program
-package
+*.log
+.package
+_*
+
+# Python
+__pycache__
+pyproject.toml
+!__init__.py
