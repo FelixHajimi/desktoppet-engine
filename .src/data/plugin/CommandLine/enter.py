@@ -1,6 +1,20 @@
+import sys
+
 from .plugin import *
 
 translator = api.translater()
+
+
+def text(key: str, fallback: str) -> str:
+    return translator.exec(key, fallback) if translator is not None else fallback
+
+
+def pet_config():
+    for owner in (getattr(api, "v", None), api.main_window, sys.modules.get("__main__")):
+        config = getattr(owner, "pet_config", None)
+        if config is not None:
+            return config
+    return None
 
 
 class CommandLine(Core.PluginMenuItemTemplate):
@@ -8,7 +22,6 @@ class CommandLine(Core.PluginMenuItemTemplate):
         def __init__(self, main_window: Core.MainWindow):
             self._main_window = main_window
 
-        # Tools
         def _parse_arg(
             self,
             args: typing.Union[typing.List[str], str],
@@ -49,7 +62,6 @@ class CommandLine(Core.PluginMenuItemTemplate):
             except Exception:
                 return {"num": 0, "list": [], "bool": False}[result]
 
-        # Commands
         def pos(self, *args: str):
             api.v.position = [self._parse_arg(args, 0), self._parse_arg(args, 1)]
 
@@ -63,13 +75,19 @@ class CommandLine(Core.PluginMenuItemTemplate):
             print(self._parse_arg("".join(args), result="string"))
 
         def acc(self, *args: str):
-            api.v.pet_config.acceleration = [
+            config = pet_config()
+            if config is None:
+                return
+            config.acceleration = [
                 self._parse_arg(args, 0),
                 self._parse_arg(args, 1),
             ]
 
         def ela(self, *args: str):
-            api.v.pet_config.elasticity = {
+            config = pet_config()
+            if config is None:
+                return
+            config.elasticity = {
                 "top": self._parse_arg(args, 0),
                 "bottom": self._parse_arg(args, 1),
                 "left": self._parse_arg(args, 2),
@@ -77,7 +95,10 @@ class CommandLine(Core.PluginMenuItemTemplate):
             }
 
         def fri(self, *args: str):
-            api.v.pet_config.friction = {
+            config = pet_config()
+            if config is None:
+                return
+            config.friction = {
                 "top": self._parse_arg(args, 0),
                 "bottom": self._parse_arg(args, 1),
                 "left": self._parse_arg(args, 2),
@@ -89,11 +110,18 @@ class CommandLine(Core.PluginMenuItemTemplate):
             self._main_window.resize(size)
             self._main_window.movie.setScaledSize(size)
             self._main_window.pet.setGeometry(0, 0, *size.toTuple())
-            api.v.pet_config.pet_size = list(size.toTuple())
+            config = pet_config()
+            if config is not None:
+                config.pet_size = list(size.toTuple())
 
         def reset(self, *args: str):
+            config = pet_config()
+            pet_size = config.pet_size if config is not None else [128, 128]
             api.v.press_pos = QtCore.QPoint()
-            api.v.position = [(api.right_edge - 128) / 2, api.bottom_edge - 128]
+            api.v.position = [
+                (api.right_edge - pet_size[0]) / 2,
+                api.bottom_edge - pet_size[1],
+            ]
             api.v.motion = [0, 0]
             api.v.physical_sim = True
             api.v.last_pos = QtCore.QPoint()
@@ -123,6 +151,7 @@ class CommandLine(Core.PluginMenuItemTemplate):
             self._main_window.setHidden(bool(self._parse_arg(args)))
 
         def state(self, *args: str):
+            config = pet_config()
             print(f"""
 Window:
     PressPos: {api.v.press_pos}
@@ -132,21 +161,23 @@ Window:
     LastPos: {api.v.last_pos}
 
     PetConfig:
-        Id: {api.v.pet_config.id}
-        Name: {api.v.pet_config.name}
-        Description: {api.v.pet_config.description}
-        Author: {api.v.pet_config.author}
-        Icon: {api.v.pet_config.icon}
-        PetSize: {api.v.pet_config.pet_size}
-        LoadPlugin: {api.v.pet_config.load_plugin}
-        Acceleration: {api.v.pet_config.acceleration}
-        Elasticity: {api.v.pet_config.elasticity}
-        Friction: {api.v.pet_config.friction}
+        Id: {getattr(config, "id", None)}
+        Name: {getattr(config, "name", None)}
+        Description: {getattr(config, "description", None)}
+        Author: {getattr(config, "author", None)}
+        Icon: {getattr(config, "icon", None)}
+        Version: {getattr(config, "version", None)}
+        PetSize: {getattr(config, "pet_size", None)}
+        LoadPlugin: {getattr(config, "load_plugin", None)}
+        Acceleration: {getattr(config, "acceleration", None)}
+        Elasticity: {getattr(config, "elasticity", None)}
+        Friction: {getattr(config, "friction", None)}
 """)
 
     def __init__(self):
         super().__init__()
         self.command = self.Commands(api.main_window)
+        self.runner = None
 
         self.window = QtWidgets.QWidget()
         self.window.setWindowFlags(QtCore.Qt.Tool)
@@ -154,14 +185,12 @@ Window:
         main_layout = QtWidgets.QVBoxLayout(self.window)
 
         self.text_edit = QtWidgets.QTextEdit(self.window)
-        self.text_edit.setPlaceholderText(
-            translator.exec("command_line.placeholder", "Command")
-        )
+        self.text_edit.setPlaceholderText(text("command_line.placeholder", "Command"))
         self.text_edit.setGeometry(0, 0, 200, 200)
         main_layout.addWidget(self.text_edit)
 
         exec_button = QtWidgets.QPushButton(self.window)
-        exec_button.setText(translator.exec("command_line.execute", "Execute"))
+        exec_button.setText(text("command_line.execute", "Execute"))
         exec_button.clicked.connect(self.exec_func)
         exec_button.setGeometry(0, 200, 200, 30)
         main_layout.addWidget(exec_button)
@@ -188,6 +217,8 @@ Window:
 
     def run(self, script: typing.List[typing.List[str]]):
         for command in script:
+            if not command:
+                continue
             if command[0] == "wait":
                 delay = self.command._parse_arg(command, 1)
                 if delay > 0:
@@ -202,16 +233,27 @@ Window:
         if runner is not self.runner or not self.window.isVisible():
             return
         try:
-            delay = int(next(self.runner))
+            delay = int(next(runner))
             QtCore.QTimer.singleShot(delay, lambda: self.pump(runner))
         except StopIteration:
             return
+
+    def close(self):
+        self.runner = None
+        self.window.close()
+
+
+command_line = CommandLine()
+
+
+def destroy():
+    command_line.close()
 
 
 api.menu_structure = [
     api.classes.ElementItem(
         "#",
-        translator.exec("command_line.menu", "Command Line"),
-        CommandLine(),
+        text("command_line.menu", "Command Line"),
+        command_line,
     ),
 ]
