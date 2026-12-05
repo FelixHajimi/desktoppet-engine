@@ -69,13 +69,6 @@ class API:
         self.main_window = main_window
 
 
-@dataclass
-class UpdateFuncItem:
-    func: typing.Callable
-    delay: int
-    last_time: int
-
-
 class PluginModule(types.ModuleType):
     api: API
 
