@@ -5,6 +5,8 @@ from dataclasses import dataclass
 
 from qtpy import QtCore, QtGui, QtWidgets
 
+VERSION = "pre-0.0.1"
+
 
 def destroy():
     """
@@ -63,6 +65,49 @@ class Core:
         MenuStructure = typing.List[typing.Union[ContainerItem, ElementItem]]
 
     @dataclass
+    class PetConfig:
+        """
+        Pet config loaded from data/pets/<pet>/config.json
+        """
+
+        id: str
+        name: str
+        description: typing.Dict[str, str]
+        author: str
+        icon: str
+        version: typing.List[str]
+        pet_size: typing.List[int]
+        load_plugin: typing.List[str]
+        acceleration: typing.List[typing.Union[float, int]]
+        elasticity: typing.Dict[str, typing.Union[float, int]]
+        friction: typing.Dict[str, typing.Union[float, int]]
+
+    @dataclass
+    class PluginConfig:
+        """
+        Plugin config loaded from config.json inside the plugin zip
+        """
+
+        id: str
+        name: typing.Dict[str, str]
+        description: typing.Dict[str, str]
+        author: str
+        version: typing.List[str]
+        allow_load: typing.List[str]
+        enter: str
+
+    @dataclass
+    class PluginData:
+        """
+        Store some plugin data
+        """
+
+        id: str
+        config: "Core.PluginConfig"
+        zip_file: zipfile.ZipFile
+        modules: typing.List[str]
+
+    @dataclass
     class Variable:
         """
         Properties used during program execution
@@ -75,26 +120,11 @@ class Core:
         anim_switch: bool
         last_pos: QtCore.QPoint
 
-        @dataclass
-        class PetConfig:
-            """
-            Pet properties used during program execution
-            """
-
-            id: str
-            name: str
-            description: typing.Dict[str, str]
-            author: str
-            icon: str
-            pet_size: typing.List[int]
-            load_plugin: typing.List[str]
-            acceleration: typing.List[typing.Union[float, int]]
-            elasticity: typing.Dict[str, typing.Union[float, int]]
-            friction: typing.Dict[str, typing.Union[float, int]]
-
-        pet_config: PetConfig
-
     class Translater:
+        """
+        Read one language.json inside the plugin zip, fall back to en-us
+        """
+
         map: typing.Dict[str, typing.Dict[str, typing.Any]]
         language: str
 
@@ -105,78 +135,56 @@ class Core:
             self, key: str, fallback: str = ""
         ) -> typing.Union[str, typing.Any]: ...
 
+    class PluginManager:
+        """
+        Manage plugins, every plugin is a (module, data) pair
+        """
+
+        plugins: typing.Dict[
+            str, typing.Tuple[typing.Optional[types.ModuleType], "Core.PluginData"]
+        ]
+
+        def load(self, id: str) -> bool:
+            """
+            Load plugin by id, only when allow_load matches the pet and version is supported
+            """
+
+        def unload(self, id: str) -> bool:
+            """
+            Unload plugin by id, destroy the module then close its zip
+            """
+
+        def reload(self, id: str) -> bool:
+            """
+            Unload, load and init the plugin by id
+            """
+
+        def get_plugin(
+            self, id: str, default: typing.Any = None
+        ) -> typing.Union[
+            typing.Tuple[typing.Optional[types.ModuleType], "Core.PluginData"],
+            typing.Any,
+        ]:
+            """
+            Get the (module, data) pair by id, use default if id is not exist
+            """
+
+        def init(self, id: str) -> bool:
+            """
+            Initialization the plugin
+            """
+
+        def join_menu_structure(
+            self, id: str, menu_structure: "Core.Classes.MenuStructure"
+        ):
+            """
+            Put the plugin menu into the programe menu
+            """
+
     class MainWindow(QtWidgets.QWidget):
         """
         Program main window
         """
-
-        class PluginManager:
-            """
-            Manage plugins
-            """
-
-            @dataclass
-            class PluginData:
-                """
-                Store some plugin data
-                """
-
-                @dataclass
-                class PluginConfig:
-                    """
-                    Plugin config loaded from config.json inside the plugin zip
-                    """
-
-                    id: str
-                    allow_load: typing.List[str]
-                    description: typing.Dict[str, str]
-                    name: typing.Dict[str, str]
-                    enter: str
-
-                id: str
-                config: PluginConfig
-                zip_file: zipfile.ZipFile
-
-            def load(self, id: str) -> bool:
-                """
-                Load plugin by id
-                """
-
-            def unload(self, id: str) -> bool:
-                """
-                Unload plugin by id
-                """
-
-            def reload(self, id: str) -> bool:
-                """
-                Reload plugin by id
-                """
-
-            def get_plugin_data(
-                self, id: str, default: typing.Any = None
-            ) -> typing.Union[PluginData, typing.Any]:
-                """
-                Get PluginData by id,use default if id is not exist
-                """
-
-            def get_plugin(
-                self, id: str, default: typing.Any = None
-            ) -> types.ModuleType:
-                """
-                Get plugin module by id,use default if id is not exist
-                """
-
-            def init(self, id: str) -> bool:
-                """
-                Initialization the plugin
-                """
-
-            def join_menu_structure(
-                self, id: str, menu_structure: "Core.Classes.MenuStructure"
-            ):
-                """
-                Put the plugin menu into the programe menu
-                """
 
         def load_movie(self, id: str):
             """
@@ -184,7 +192,7 @@ class Core:
             then play it from the first frame
             """
 
-        plugin_manager: PluginManager
+        plugin_manager: "Core.PluginManager"
         pet: QtWidgets.QLabel
         movie: QtGui.QMovie
         main_timer: QtCore.QTimer
@@ -200,7 +208,7 @@ class API:
     classes: Core.Classes
     v: Core.Variable
     main_window: Core.MainWindow
-    translater: Core.Translater
+    translater: typing.Callable[[], typing.Optional[Core.Translater]]
 
     left_edge: int
     right_edge: int

@@ -3,16 +3,20 @@ from .plugin import *
 translator = api.translater()
 
 
+def text(key: str, fallback: str) -> str:
+    return translator.exec(key, fallback) if translator is not None else fallback
+
+
 class HelloWorld(Core.PluginMenuItemTemplate):
     def trigger(self):
         super().trigger()
-        print(translator.exec("template.message", "Hello world!"))
+        print(text("template.message", "Hello world!"))
 
 
 api.menu_structure = [
     api.classes.ElementItem(
         "#",
-        translator.exec("template.menu", "Hello world!"),
+        text("template.menu", "Hello world!"),
         HelloWorld(),
     ),
 ]
