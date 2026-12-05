@@ -6,18 +6,18 @@ These pages describe the current `dev` implementation: a Qt-based desktop pet ru
 
 | Page | Covers |
 |---|---|
-| [Getting Started](getting-started.md) | Requirements, running, launch settings, window behavior and interaction |
+| [Getting Started](getting-started.md) | Requirements, running, launch settings, log files, window behavior and interaction |
 | [Pet Packs](pet-packs.md) | Every field of the pet `config.json`, asset lookup order, physics model and tuning |
-| [Plugins](plugins.md) | Plugin package layout, `config.json`, load and unload flow, precedence, packaging |
+| [Plugins](plugins.md) | Plugin package layout, `config.json`, load and unload flow, precedence, logging, packaging |
 | [Plugin API](plugin-api.md) | The injected `api` object, menu structure, runtime state, translator, screen edges |
-| [Bundled Plugins](bundled-plugins.md) | The four shipped plugins: sample, command line, DevTools and template |
+| [Bundled Plugins](bundled-plugins.md) | The single shipped plugin `Lib`: shared classes and templates for plugin development |
 | [Localization](localization.md) | The two language tables, fallback rules, adding a language |
-| [FAQ](faq.md) | Startup failures, plugins not showing up, animations not switching and more |
+| [FAQ](faq.md) | Startup failures, plugins not showing up, animations not switching, log hunting and more |
 
 ## Suggested reading order
 
 - Just want a pet on screen: start with [Getting Started](getting-started.md), then swap assets following [Pet Packs](pet-packs.md).
-- Writing a plugin: read [Plugins](plugins.md), then [Plugin API](plugin-api.md), then copy the pattern in [Bundled Plugins](bundled-plugins.md).
+- Writing a plugin: read [Plugins](plugins.md), then [Plugin API](plugin-api.md); [Bundled Plugins](bundled-plugins.md) has the type base to copy.
 - Something is broken: go straight to the [FAQ](faq.md).
 
 ## Terms
