@@ -1,6 +1,7 @@
 import json
 import os
 import sys
+import time
 import types
 import typing
 import zipfile
@@ -14,6 +15,13 @@ if typing.TYPE_CHECKING:
     from .window import Window
 
 
+@dataclass
+class UpdateFuncItem:
+    func: typing.Callable
+    delay: int
+    last_time: float
+
+
 class API:
     @dataclass
     class Classes:
@@ -21,6 +29,7 @@ class API:
         ContainerItemHead: object = ContainerItemHead
         ContainerItem: object = ContainerItem
         MenuStructure: object = MenuStructure
+        UpdateFuncItem: object = UpdateFuncItem
 
     menu_structure: MenuStructure
 
@@ -29,6 +38,7 @@ class API:
     ):
         self.v = main_window.v
         self.plugin_manager = main_window.plugin_manager
+        self.update_func: typing.List[UpdateFuncItem] = []
 
         self.plugin_id: str = plugin_id
         self.pet_config = state.pet_config
@@ -59,9 +69,20 @@ class API:
         self.main_window = main_window
 
 
+@dataclass
+class UpdateFuncItem:
+    func: typing.Callable
+    delay: int
+    last_time: int
+
+
+class PluginModule(types.ModuleType):
+    api: API
+
+
 class PluginManager:
     def __init__(self, main_window: "Window"):
-        self.plugins: typing.Dict[str, typing.Tuple[types.ModuleType, PluginData]] = {}
+        self.plugins: typing.Dict[str, typing.Tuple[PluginModule, PluginData]] = {}
         self.main_window = main_window
 
     def load(self, id: str) -> bool:
@@ -122,7 +143,7 @@ class PluginManager:
         plugin_data = plugin[1]
 
         plugin_name = f"plugin_{plugin_data.id}"
-        plugin_module = types.ModuleType(plugin_name)
+        plugin_module: PluginModule = types.ModuleType(plugin_name)
         plugin_module.__package__ = plugin_name
         plugin_module.__path__ = []
         sys.modules[plugin_name] = plugin_module
@@ -153,6 +174,13 @@ class PluginManager:
         )
         self.plugins[id] = (plugin_module, self.plugins[id][1])
         return True
+
+    def run_update(self):
+        for plugin, plugin_data in self.plugins.values():
+            for index, item in enumerate(plugin.api.update_func):
+                if time.monotonic() * 1000 - item.last_time >= item.delay:
+                    plugin.api.update_func[index].last_time = time.monotonic() * 1000
+                    item.func()
 
     def join_menu_structure(self, id: str, menu_structure: MenuStructure):
         plugin = self.get_plugin(id)

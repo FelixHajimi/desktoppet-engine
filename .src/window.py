@@ -101,6 +101,8 @@ class Window(QtWidgets.QWidget):
             else:
                 self.load_movie("idle.gif")
 
+        self.plugin_manager.run_update()
+
     def mousePressEvent(self, event: QtGui.QMouseEvent):
         super().mousePressEvent(event)
         if event.button() == QtCore.Qt.MouseButton.LeftButton:
