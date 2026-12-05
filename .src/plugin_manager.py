@@ -109,9 +109,12 @@ class PluginManager:
         if plugin is None:
             return False
         plugin_data = plugin[1]
+        plugin_module = plugin[0]
 
-        if hasattr(plugin[0], "destroy"):
-            plugin[0].destroy()
+        if plugin_module is not None:
+            if hasattr(plugin_module, "destroy"):
+                plugin_module.destroy()
+            plugin_module.api.update_func.clear()
         plugin_data.zip_file.close()
         for module in plugin_data.modules:
             sys.modules.pop(module, None)
@@ -126,12 +129,12 @@ class PluginManager:
 
     def get_plugin(
         self, id: str, default: typing.Any = None
-    ) -> typing.Union[typing.Tuple[types.ModuleType, PluginData], None]:
+    ) -> typing.Union[typing.Tuple[PluginModule, PluginData], None]:
         return self.plugins.get(id, default)
 
     def init(self, id: str) -> bool:
         plugin = self.get_plugin(id)
-        if not plugin:
+        if plugin is None:
             return False
         plugin_data = plugin[1]
 
@@ -156,8 +159,7 @@ class PluginManager:
                 self.plugins[id][1].modules.append(sub_name)
                 exec(plugin_data.zip_file.open(name).read(), sub.__dict__)
 
-        def get_api(plugin: typing.Tuple[types.ModuleType, PluginData] = plugin) -> API:
-            plugin_data = plugin[1]
+        def get_api(plugin_data: PluginData = plugin_data) -> API:
             return API(plugin_data.id, plugin_data.zip_file, self.main_window)
 
         plugin_module.api = get_api()
