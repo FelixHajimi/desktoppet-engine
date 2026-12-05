@@ -57,6 +57,18 @@ class Window(QtWidgets.QWidget):
         self.main_timer.timeout.connect(self.main_func)
         self.main_timer.start(20)
 
+        warm_up_menu = QtWidgets.QMenu(self)
+
+        warm_up_menu.addAction("warm up")
+        warm_up_menu.addSeparator()
+        warm_up_menu.addMenu(QtWidgets.QMenu(warm_up_menu))
+
+        warm_up_menu.ensurePolished()
+        warm_up_menu.sizeHint()
+        warm_up_menu.grab()
+        
+        warm_up_menu.deleteLater()
+
     def load_movie(self, id: str):
         true_path = (
             state.dir_path.pet.resource.image.get(id)
