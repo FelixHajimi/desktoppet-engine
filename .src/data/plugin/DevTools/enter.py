@@ -13,12 +13,32 @@ def text(key: str, fallback: str) -> str:
     return translator.exec(key, fallback) if translator is not None else fallback
 
 
+def engine_state():
+    holder = sys.modules.get("desktoppet.common.state")
+    return getattr(holder, "state", None) if holder is not None else None
+
+
 def pet_config():
+    current = engine_state()
+    if current is not None and getattr(current, "pet_config", None) is not None:
+        return current.pet_config
     for owner in (getattr(api, "v", None), api.main_window, sys.modules.get("__main__")):
         config = getattr(owner, "pet_config", None)
         if config is not None:
             return config
     return None
+
+
+def plugin_zips():
+    current = engine_state()
+    if current is not None and getattr(current, "dir_path", None) is not None:
+        return list(current.dir_path.plugin)
+    root = os.path.join("data", "plugin")
+    if not os.path.isdir(root):
+        return []
+    return [
+        os.path.join(root, name) for name in os.listdir(root) if name.endswith(".zip")
+    ]
 
 
 class Item(Core.PluginMenuItemTemplate):
@@ -155,14 +175,9 @@ class DevTools:
 
     def zip_configs(self):
         found = {}
-        root = os.path.join("data", "plugin")
-        if not os.path.isdir(root):
-            return found
-        for name in os.listdir(root):
-            if not name.endswith(".zip"):
-                continue
+        for path in plugin_zips():
             try:
-                with zipfile.ZipFile(os.path.join(root, name)) as archive:
+                with zipfile.ZipFile(path) as archive:
                     config = json.load(archive.open("config.json"))
                 found[config["id"]] = config
             except Exception:
@@ -197,7 +212,11 @@ class DevTools:
         manager = self.manager()
         if self.loaded(pid):
             return f"{pid}: already loaded"
-        if not manager.load(pid):
+        try:
+            accepted = manager.load(pid)
+        except Exception as error:
+            return f"{pid}: load error, {error}"
+        if not accepted:
             return f"{pid}: load refused"
         manager.init(pid)
         config = pet_config()
@@ -220,7 +239,12 @@ class DevTools:
         manager = self.manager()
         if manager.get_plugin(pid) is None:
             return self.load_plugin(pid)
-        if not manager.reload(pid):
+        try:
+            accepted = manager.reload(pid)
+        except Exception as error:
+            accepted = False
+            self.write(f"{pid}: reload error, {error}")
+        if not accepted:
             config = pet_config()
             if config is not None:
                 while pid in config.load_plugin:

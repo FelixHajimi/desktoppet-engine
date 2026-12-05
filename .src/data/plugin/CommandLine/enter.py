@@ -9,7 +9,15 @@ def text(key: str, fallback: str) -> str:
     return translator.exec(key, fallback) if translator is not None else fallback
 
 
+def engine_state():
+    holder = sys.modules.get("desktoppet.common.state")
+    return getattr(holder, "state", None) if holder is not None else None
+
+
 def pet_config():
+    current = engine_state()
+    if current is not None and getattr(current, "pet_config", None) is not None:
+        return current.pet_config
     for owner in (getattr(api, "v", None), api.main_window, sys.modules.get("__main__")):
         config = getattr(owner, "pet_config", None)
         if config is not None:
