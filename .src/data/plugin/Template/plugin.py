@@ -5,13 +5,17 @@ from dataclasses import dataclass
 
 from qtpy import QtCore, QtGui, QtWidgets
 
-VERSION = "pre-0.0.1"
-
 
 def destroy():
     """
     It is usually used to close the plugin and destroy the plugin's properties and methods
     """
+    for item in _menu_items:
+        item.destroy()
+
+
+# Commonly used when destroying
+_menu_items: typing.List["Core.PluginMenuItemTemplate"] = []
 
 
 class Core:
@@ -24,6 +28,9 @@ class Core:
         Base class for creating menu items
         """
 
+        def __init__(self):
+            _menu_items.append(self)
+
         def init(self):
             """
             Execute "init" when the context menu is showed
@@ -32,6 +39,11 @@ class Core:
         def trigger(self):
             """
             Execute "trigger" when the menu item is clicked
+            """
+
+        def destroy(self):
+            """
+            Execute "destroy" when destroy the plugin
             """
 
     @dataclass
@@ -203,20 +215,25 @@ class API:
     API object injected into every plugin, the only gateway between a plugin and the engine
     """
 
+    # Need to set
     menu_structure: Core.Classes.MenuStructure
-    plugin_id: str
-    classes: Core.Classes
-    v: Core.Variable
-    main_window: Core.MainWindow
-    translater: typing.Callable[[], typing.Optional[Core.Translater]]
 
+    # Can change
+    v: Core.Variable
+
+    # Just value
+    plugin_id: str
     left_edge: int
     right_edge: int
     top_edge: int
     bottom_edge: int
 
-    def __init__(self, plugin_id: str): ...
+    # Need to create
+    translater: Core.Translater
+
+    # Classes
+    classes: Core.Classes
+    main_window: Core.MainWindow
 
 
-# Shared API instance, set by the engine before the plugin entry file is executed
 api: API

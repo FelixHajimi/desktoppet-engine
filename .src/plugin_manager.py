@@ -13,6 +13,43 @@ if typing.TYPE_CHECKING:
     from .window import Window
 
 
+class API:
+    @dataclass
+    class Classes:
+        ElementItem: object = ElementItem
+        ContainerItemHead: object = ContainerItemHead
+        ContainerItem: object = ContainerItem
+        MenuStructure: object = MenuStructure
+
+    menu_structure: MenuStructure
+
+    def __init__(
+        self, plugin_id: str, plugin_zipfile: zipfile.ZipFile, main_window: "Window"
+    ):
+        self.v = main_window.v
+
+        self.plugin_id: str = plugin_id
+        self.left_edge = state.left_edge
+        self.right_edge = state.right_edge
+        self.top_edge = state.top_edge
+        self.bottom_edge = state.bottom_edge
+
+        def get_translater(plugin_zipfile=plugin_zipfile):
+            return (
+                Translater(
+                    json.load(plugin_zipfile.open("language.json")),
+                    state.setting.language,
+                )
+                if "language.json" in plugin_zipfile.namelist()
+                else None
+            )
+
+        self.translater = get_translater()
+
+        self.classes = self.Classes()
+        self.main_window = main_window
+
+
 class PluginManager:
     def __init__(self, main_window: "Window"):
         self.plugins: typing.Dict[str, typing.Tuple[types.ModuleType, PluginData]] = {}
@@ -114,35 +151,3 @@ class PluginManager:
             menu_structure.append(ElementItem("-"))
             for item in getattr(plugin[0].api, "menu_structure", []):
                 menu_structure.append(item)
-
-
-class API:
-    @dataclass
-    class Classes:
-        ElementItem: object = ElementItem
-        ContainerItemHead: object = ContainerItemHead
-        ContainerItem: object = ContainerItem
-        MenuStructure: object = MenuStructure
-
-    menu_structure: MenuStructure
-
-    def __init__(
-        self, plugin_id: str, plugin_zipfile: zipfile.ZipFile, main_window: "Window"
-    ):
-        self.plugin_id: str = plugin_id
-        self.classes = self.Classes()
-        self.v = main_window.v
-        self.main_window = main_window
-        self.translater = lambda plugin_zipfile=plugin_zipfile: (
-            Translater(
-                json.load(plugin_zipfile.open("language.json")),
-                state.setting.language,
-            )
-            if "language.json" in plugin_zipfile.namelist()
-            else None
-        )
-
-        self.left_edge = state.left_edge
-        self.right_edge = state.right_edge
-        self.top_edge = state.top_edge
-        self.bottom_edge = state.bottom_edge
