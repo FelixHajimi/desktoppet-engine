@@ -27,8 +27,12 @@ class API:
         self, plugin_id: str, plugin_zipfile: zipfile.ZipFile, main_window: "Window"
     ):
         self.v = main_window.v
+        self.plugin_manager = main_window.plugin_manager
 
         self.plugin_id: str = plugin_id
+        self.pet_config = state.pet_config
+        self.setting = state.setting
+        self.dir_path = state.dir_path
         self.left_edge = state.left_edge
         self.right_edge = state.right_edge
         self.top_edge = state.top_edge
