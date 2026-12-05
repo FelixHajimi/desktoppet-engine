@@ -152,6 +152,12 @@ class Core:
         ]
         MenuStructure = typing.List[typing.Union[ContainerItem, ElementItem]]
 
+        @dataclass
+        class UpdateFuncItem:
+            func: typing.Callable
+            delay: int
+            last_time: int
+
     @dataclass
     class DirPath:
         Plugin = typing.List[str]
@@ -258,6 +264,7 @@ class API:
     # Can change
     v: Core.Variable
     plugin_manager: Core.PluginManager
+    update_func: typing.List[Core.Classes.UpdateFuncItem]
 
     # Just value
     plugin_id: str
