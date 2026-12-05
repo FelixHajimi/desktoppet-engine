@@ -42,10 +42,47 @@ class DirPath:
     setting: str
 
 
+VERSION = "pre-0.0.1"
+
+
 @dataclass
 class Setting:
     load_pet: str
     language: str
+
+
+@dataclass
+class PetConfig:
+    id: str
+    name: str
+    description: typing.Dict[str, str]
+    author: str
+    icon: str
+    version: typing.List[str]
+    pet_size: typing.List[int]
+    load_plugin: typing.List[str]
+    acceleration: typing.List[typing.Union[float, int]]
+    elasticity: typing.Dict[str, typing.Union[float, int]]
+    friction: typing.Dict[str, typing.Union[float, int]]
+
+
+@dataclass
+class PluginConfig:
+    id: str
+    name: typing.Dict[str, str]
+    description: typing.Dict[str, str]
+    author: str
+    version: typing.List[str]
+    allow_load: typing.List[str]
+    enter: str
+
+
+@dataclass
+class PluginData:
+    id: str
+    config: PluginConfig
+    zip_file: zipfile.ZipFile
+    modules: typing.List[str]
 
 
 @dataclass
@@ -107,113 +144,105 @@ def dir_generate(master: str, structure: DirStructure):
 
 class PluginManager:
     def __init__(self, main_window: "Window"):
-        @dataclass
-        class PluginData:
-            @dataclass
-            class PluginConfig:
-                id: str
-                allow_load: typing.List[str]
-                description: typing.Dict[str, str]
-                author: str
-                name: typing.Dict[str, str]
-                enter: str
-
-            id: str
-            config: PluginConfig
-            zip_file: zipfile.ZipFile
-
-            def __post_init__(self):
-                if isinstance(self.config, dict):
-                    self.config = self.PluginConfig(**self.config)
-
-        self.PluginData = PluginData
-        self.plugin_data: typing.List[PluginData] = []
-        self.plugins: typing.Dict[str, types.ModuleType] = {}
+        self.plugins: typing.Dict[str, typing.Tuple[types.ModuleType, PluginData]] = {}
         self.main_window = main_window
 
     def load(self, id: str) -> bool:
         zip_file = None
         for path in dir_path.plugin:
             with zipfile.ZipFile(path) as f:
-                config = self.PluginData.PluginConfig(
-                    **json.load(f.open("config.json"))
-                )
+                config = PluginConfig(**json.load(f.open("config.json")))
                 if config.id == id:
                     zip_file = zipfile.ZipFile(path)
                     break
-        if zip_file is not None and (
-            id in config.allow_load or "*" in config.allow_load
+        if (
+            zip_file is not None
+            and (pet_config.id in config.allow_load or "*" in config.allow_load)
+            and VERSION in config.version
         ):
-            self.plugin_data.append(
-                self.PluginData(id, json.load(zip_file.open("config.json")), zip_file)
+            self.plugins[id] = (
+                None,
+                PluginData(
+                    id=id,
+                    config=PluginConfig(**json.load(zip_file.open("config.json"))),
+                    zip_file=zip_file,
+                    modules=[],
+                ),
             )
             return True
         else:
             return False
 
     def unload(self, id: str) -> bool:
-        del_plugin = None
-        for plugin in self.plugin_data:
-            if plugin.id == id:
-                del_plugin = plugin
-        if del_plugin is not None:
-            self.plugin_data.remove(del_plugin)
-            return True
-        else:
+        plugin = self.get_plugin(id)
+        if plugin is None:
             return False
+        plugin_data = plugin[1]
+
+        if hasattr(plugin[0], "destroy"):
+            plugin[0].destroy()
+        plugin_data.zip_file.close()
+        for module in plugin_data.modules:
+            sys.modules.pop(module, None)
+        self.plugins.pop(id, None)
+        return True
 
     def reload(self, id: str) -> bool:
-        if self.unload(id):
-            self.load(id)
-            return True
-        else:
-            return False
+        for action in (self.unload, self.load, self.init):
+            if not action(id):
+                return False
+        return True
 
-    def get_plugin_data(self, id: str, default: typing.Any = None):
-        for plugin in self.plugin_data:
-            if plugin.id == id:
-                return plugin
-        return default
-
-    def get_plugin(self, id: str, default: typing.Any = None) -> types.ModuleType:
+    def get_plugin(
+        self, id: str, default: typing.Any = None
+    ) -> typing.Union[typing.Tuple[types.ModuleType, PluginData], None]:
         return self.plugins.get(id, default)
 
     def init(self, id: str) -> bool:
-        plugin = self.get_plugin_data(id)
+        plugin = self.get_plugin(id)
         if not plugin:
             return False
-        plugin_name = f"plugin_{plugin.id}"
+        plugin_data = plugin[1]
+
+        plugin_name = f"plugin_{plugin_data.id}"
         plugin_module = types.ModuleType(plugin_name)
         plugin_module.__package__ = plugin_name
         plugin_module.__path__ = []
         sys.modules[plugin_name] = plugin_module
-        for name in plugin.zip_file.namelist():
+        self.plugins[id][1].modules.append(plugin_name)
+        for name in plugin_data.zip_file.namelist():
             if (
                 name.endswith(".py")
-                and name != plugin.config.enter
+                and name != plugin_data.config.enter
                 and name != "__init__.py"
                 and "/" not in name
             ):
                 sub_name = f"{plugin_name}.{name[:-3]}"
                 sub = types.ModuleType(sub_name)
-                sub.__package__ = plugin.id
+                sub.__package__ = plugin_data.id
                 sub.__file__ = name
                 sys.modules[sub_name] = sub
-                exec(plugin.zip_file.open(name).read(), sub.__dict__)  # noqa: S102
+                self.plugins[id][1].modules.append(sub_name)
+                exec(plugin_data.zip_file.open(name).read(), sub.__dict__)
 
-        def get_api(plugin=plugin) -> API:
-            return API(plugin.id, plugin.zip_file, self.main_window)
+        def get_api(plugin: typing.Tuple[types.ModuleType, PluginData] = plugin) -> API:
+            plugin_data = plugin[1]
+            return API(plugin_data.id, plugin_data.zip_file, self.main_window)
 
         plugin_module.api = get_api()
-        exec(plugin.zip_file.open(plugin.config.enter).read(), plugin_module.__dict__)  # noqa: S102
-        self.plugins[id] = plugin_module
+        exec(
+            plugin_data.zip_file.open(plugin_data.config.enter).read(),
+            plugin_module.__dict__,
+        )
+        self.plugins[id] = (plugin_module, self.plugins[id][1])
         return True
 
     def join_menu_structure(self, id: str, menu_structure: MenuStructure):
         plugin = self.get_plugin(id)
-        menu_structure.append(ElementItem("-"))
-        for item in getattr(plugin.api, "menu_structure", []):
-            menu_structure.append(item)
+        if plugin is not None:
+            menu_structure.append(ElementItem("-"))
+            for item in getattr(plugin[0].api, "menu_structure", []):
+                menu_structure.append(item)
 
 
 class API:
@@ -276,38 +305,21 @@ class Window(QtWidgets.QWidget):
             anim_switch: bool
             last_pos: QtCore.QPoint
 
-            @dataclass
-            class PetConfig:
-                id: str
-                name: str
-                description: typing.Dict[str, str]
-                author: str
-                icon: str
-                pet_size: typing.List[int]
-                load_plugin: typing.List[str]
-                acceleration: typing.List[typing.Union[float, int]]
-                elasticity: typing.Dict[str, typing.Union[float, int]]
-                friction: typing.Dict[str, typing.Union[float, int]]
-
-            pet_config: PetConfig
-
-        with open(dir_path.pet.config, encoding="utf-8") as f:
-            self.v = Variable(
-                press_pos=QtCore.QPoint(),
-                position=[0, 0],
-                motion=[0, 0],
-                physical_sim=True,
-                anim_switch=True,
-                last_pos=QtCore.QPoint(),
-                pet_config=Variable.PetConfig(**json.load(f)),
-            )
-            self.v.position = [
-                (right_edge - self.v.pet_config.pet_size[0]) / 2,
-                bottom_edge - self.v.pet_config.pet_size[1],
-            ]
+        self.v = Variable(
+            press_pos=QtCore.QPoint(),
+            position=[0, 0],
+            motion=[0, 0],
+            physical_sim=True,
+            anim_switch=True,
+            last_pos=QtCore.QPoint(),
+        )
+        self.v.position = [
+            (right_edge - pet_config.pet_size[0]) / 2,
+            bottom_edge - pet_config.pet_size[1],
+        ]
 
         self.plugin_manager = PluginManager(self)
-        for id in self.v.pet_config.load_plugin:
+        for id in pet_config.load_plugin:
             self.plugin_manager.load(id)
             self.plugin_manager.init(id)
 
@@ -318,22 +330,22 @@ class Window(QtWidgets.QWidget):
         self.setAttribute(QtCore.Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setWindowIcon(
             QtGui.QIcon(
-                dir_path.pet.resource.image.get(self.v.pet_config.icon)
-                if self.v.pet_config.icon in dir_path.pet.resource.image
+                dir_path.pet.resource.image.get(pet_config.icon)
+                if pet_config.icon in dir_path.pet.resource.image
                 else dir_path.resource.image.icon.get(
-                    self.v.pet_config.icon,
+                    pet_config.icon,
                     dir_path.resource.image.icon.get("default.gif"),
                 )
             )
         )
-        self.setWindowTitle(self.v.pet_config.name)
+        self.setWindowTitle(pet_config.name)
 
         self.pet = QtWidgets.QLabel(self)
         self.pet.setCursor(QtGui.QCursor(QtCore.Qt.CursorShape.OpenHandCursor))
-        self.pet.setGeometry(0, 0, *self.v.pet_config.pet_size)
+        self.pet.setGeometry(0, 0, *pet_config.pet_size)
 
         self.movie = QtGui.QMovie()
-        self.movie.setScaledSize(QtCore.QSize(*self.v.pet_config.pet_size))
+        self.movie.setScaledSize(QtCore.QSize(*pet_config.pet_size))
         self.pet.setMovie(self.movie)
 
         self.main_timer = QtCore.QTimer()
@@ -356,64 +368,64 @@ class Window(QtWidgets.QWidget):
 
     def main_func(self):
         if self.v.physical_sim:
-            for _dict in (self.v.pet_config.elasticity, self.v.pet_config.friction):
+            for _dict in (pet_config.elasticity, pet_config.friction):
                 for key in ("top", "bottom", "left", "right"):
                     _dict[key] = _dict.get(key, 0)
 
-            self.v.motion[0] += self.v.pet_config.acceleration[0]
-            self.v.motion[1] += self.v.pet_config.acceleration[1]
+            self.v.motion[0] += pet_config.acceleration[0]
+            self.v.motion[1] += pet_config.acceleration[1]
 
             if -self.v.motion[0] > self.v.position[0] - left_edge:
                 self.v.motion[0] = (-self.v.motion[0]) * (
-                    self.v.pet_config.elasticity["left"] / 100
+                    pet_config.elasticity["left"] / 100
                 )
                 self.v.position[0] = left_edge
             elif self.v.motion[0] > right_edge - (
-                self.v.position[0] + self.v.pet_config.pet_size[0]
+                self.v.position[0] + pet_config.pet_size[0]
             ):
                 self.v.motion[0] = (-self.v.motion[0]) * (
-                    self.v.pet_config.elasticity["right"] / 100
+                    pet_config.elasticity["right"] / 100
                 )
-                self.v.position[0] = right_edge - self.v.pet_config.pet_size[0]
+                self.v.position[0] = right_edge - pet_config.pet_size[0]
             elif -self.v.motion[1] > self.v.position[1] - top_edge:
                 self.v.motion[1] = (-self.v.motion[1]) * (
-                    self.v.pet_config.elasticity["top"] / 100
+                    pet_config.elasticity["top"] / 100
                 )
                 self.v.position[1] = top_edge
             elif self.v.motion[1] > bottom_edge - (
-                self.v.position[1] + self.v.pet_config.pet_size[1]
+                self.v.position[1] + pet_config.pet_size[1]
             ):
                 self.v.motion[1] = (-self.v.motion[1]) * (
-                    self.v.pet_config.elasticity["bottom"] / 100
+                    pet_config.elasticity["bottom"] / 100
                 )
-                self.v.position[1] = bottom_edge - self.v.pet_config.pet_size[1]
+                self.v.position[1] = bottom_edge - pet_config.pet_size[1]
 
             if self.v.position[0] == left_edge:
-                if abs(self.v.motion[1]) < self.v.pet_config.friction["left"]:
+                if abs(self.v.motion[1]) < pet_config.friction["left"]:
                     self.v.motion[1] = 0
                 else:
-                    self.v.motion[1] += self.v.pet_config.friction["left"] * (
+                    self.v.motion[1] += pet_config.friction["left"] * (
                         (-1) ** (self.v.motion[1] > 0)
                     )
-            elif self.v.position[0] == right_edge - self.v.pet_config.pet_size[0]:
-                if abs(self.v.motion[1]) < self.v.pet_config.friction["right"]:
+            elif self.v.position[0] == right_edge - pet_config.pet_size[0]:
+                if abs(self.v.motion[1]) < pet_config.friction["right"]:
                     self.v.motion[1] = 0
                 else:
-                    self.v.motion[1] += self.v.pet_config.friction["right"] * (
+                    self.v.motion[1] += pet_config.friction["right"] * (
                         (-1) ** (self.v.motion[1] > 0)
                     )
             if self.v.position[1] == top_edge:
-                if abs(self.v.motion[0]) < self.v.pet_config.friction["top"]:
+                if abs(self.v.motion[0]) < pet_config.friction["top"]:
                     self.v.motion[0] = 0
                 else:
-                    self.v.motion[0] += self.v.pet_config.friction["top"] * (
+                    self.v.motion[0] += pet_config.friction["top"] * (
                         (-1) ** (self.v.motion[0] > 0)
                     )
-            elif self.v.position[1] == bottom_edge - self.v.pet_config.pet_size[1]:
-                if abs(self.v.motion[0]) < self.v.pet_config.friction["bottom"]:
+            elif self.v.position[1] == bottom_edge - pet_config.pet_size[1]:
+                if abs(self.v.motion[0]) < pet_config.friction["bottom"]:
                     self.v.motion[0] = 0
                 else:
-                    self.v.motion[0] += self.v.pet_config.friction["bottom"] * (
+                    self.v.motion[0] += pet_config.friction["bottom"] * (
                         (-1) ** (self.v.motion[0] > 0)
                     )
 
@@ -454,29 +466,30 @@ class Window(QtWidgets.QWidget):
     def contextMenuEvent(self, event):
         super().contextMenuEvent(event)
         menu_structure: MenuStructure = [
-            ElementItem("$", translater.exec("main.menu.exit", "Exit"), self.close),
+            ElementItem("$", translater.exec("menu.exit", "Exit"), self.close),
             ElementItem(
                 "$",
-                translater.exec("main.menu.about", "About"),
+                translater.exec("menu.about", "About"),
                 lambda: QtWidgets.QMessageBox.about(
                     self,
-                    f"{translater.exec('main.about.title', 'About')} {self.v.pet_config.name}",
+                    f"{translater.exec('about.title', 'About')} {pet_config.name}",
                     f"""
-{translater.exec("main.about.id", "ID")}: {self.v.pet_config.id}
-{translater.exec("main.about.name", "Name")}: {self.v.pet_config.name}
-{translater.exec("main.about.description", "Description")}: {self.v.pet_config.description.get(setting.language) or self.v.pet_config.description.get("en-us", "")}
-{translater.exec("main.about.author", "Author")}: {self.v.pet_config.author}
-{translater.exec("main.about.icon", "Icon")}: {self.v.pet_config.icon}
-{translater.exec("main.about.pet_size", "Pet Size")}: {self.v.pet_config.pet_size}
-{translater.exec("main.about.load_plugin", "Load Plugin")}: {",".join(self.v.pet_config.load_plugin)}
-{translater.exec("main.about.acceleration", "Acceleration")}: x:{self.v.pet_config.acceleration[0]} y:{self.v.pet_config.acceleration[1]}
-{translater.exec("main.about.elasticity", "Elasticity")}: {translater.exec("main.direction.top", "top")}:{self.v.pet_config.elasticity["top"]} {translater.exec("main.direction.bottom", "bottom")}:{self.v.pet_config.elasticity["bottom"]} {translater.exec("main.direction.left", "left")}:{self.v.pet_config.elasticity["left"]} {translater.exec("main.direction.right", "right")}:{self.v.pet_config.elasticity["right"]}
-{translater.exec("main.about.friction", "Friction")}: {translater.exec("main.direction.top", "top")}:{self.v.pet_config.friction["top"]} {translater.exec("main.direction.bottom", "bottom")}:{self.v.pet_config.friction["bottom"]} {translater.exec("main.direction.left", "left")}:{self.v.pet_config.friction["left"]} {translater.exec("main.direction.right", "right")}:{self.v.pet_config.friction["right"]}
+{translater.exec("about.id", "ID")}: {pet_config.id}
+{translater.exec("about.name", "Name")}: {pet_config.name}
+{translater.exec("about.description", "Description")}: {pet_config.description.get(setting.language) or pet_config.description.get("en-us", "")}
+{translater.exec("about.author", "Author")}: {pet_config.author}
+{translater.exec("about.icon", "Icon")}: {pet_config.icon}
+{translater.exec("about.version", "Version")}: {pet_config.version}
+{translater.exec("about.pet_size", "Pet Size")}: {pet_config.pet_size}
+{translater.exec("about.load_plugin", "Load Plugin")}: {",".join(pet_config.load_plugin)}
+{translater.exec("about.acceleration", "Acceleration")}: x:{pet_config.acceleration[0]} y:{pet_config.acceleration[1]}
+{translater.exec("about.elasticity", "Elasticity")}: {translater.exec("direction.top", "top")}:{pet_config.elasticity["top"]} {translater.exec("direction.bottom", "bottom")}:{pet_config.elasticity["bottom"]} {translater.exec("direction.left", "left")}:{pet_config.elasticity["left"]} {translater.exec("direction.right", "right")}:{pet_config.elasticity["right"]}
+{translater.exec("about.friction", "Friction")}: {translater.exec("direction.top", "top")}:{pet_config.friction["top"]} {translater.exec("direction.bottom", "bottom")}:{pet_config.friction["bottom"]} {translater.exec("direction.left", "left")}:{pet_config.friction["left"]} {translater.exec("direction.right", "right")}:{pet_config.friction["right"]}
 """,
                 ),
             ),
         ]
-        for id in self.v.pet_config.load_plugin:
+        for id in pet_config.load_plugin:
             self.plugin_manager.join_menu_structure(id, menu_structure)
         menu = QtWidgets.QMenu()
         menu_generate(menu, menu_structure)
@@ -500,10 +513,27 @@ dir_generate(
 with open("data/setting.json", encoding="utf-8") as f:
     setting = Setting(**json.load(f))
     pet_dir = f"NOTFOUND-{setting.load_pet}"
+    pet_config = PetConfig(
+        id="None",
+        name="None",
+        description={"en-us": "None"},
+        author="None",
+        icon="None",
+        version=[VERSION],
+        pet_size=[128, 128],
+        load_plugin=[],
+        acceleration=[0, 0],
+        elasticity={},
+        friction={},
+    )
     for pet in os.listdir("data/pets"):
         with open(f"data/pets/{pet}/config.json", encoding="utf-8") as f:
-            if json.load(f)["id"] == setting.load_pet:
+            content = json.load(f)
+            if content["id"] == setting.load_pet:
                 pet_dir = pet
+                pet_config = PetConfig(**content)
+                if VERSION not in pet_config.version:
+                    sys.exit()
                 break
 
 dir_path = DirPath(

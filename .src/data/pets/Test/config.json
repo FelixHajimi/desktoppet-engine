@@ -1,21 +1,13 @@
 {
     "id": "test",
     "name": "Test",
-    "description": {
-        "zh-cn": "测试宠物",
-        "en-us": "Test pet"
-    },
+    "description": { "zh-cn": "测试宠物", "en-us": "Test pet" },
     "author": "FelixHajimi",
     "icon": "",
+    "version": ["re-0.0", "pre-0.0.1"],
     "pet_size": [128, 128],
     "load_plugin": ["devtools"],
     "acceleration": [0, 1],
-    "elasticity": {
-        "left": 15,
-        "right": 15,
-        "bottom": 10
-    },
-    "friction": {
-        "bottom": 5
-    }
+    "elasticity": { "left": 15, "right": 15, "bottom": 10 },
+    "friction": { "bottom": 5 }
 }

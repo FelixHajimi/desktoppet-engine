@@ -1,11 +1,12 @@
 {
     "id": "devtools",
-    "allow_load": ["*"],
+    "name": { "zh-cn": "开发工具", "en-us": "DevTools" },
     "description": {
         "zh-cn": "开发工具：一个面板里按插件单元执行 load、unload、reload（支持全部或指定 id），并双击查看插件的 config.json。",
         "en-us": "Developer tools:one panel to load, unload and reload plugins by id or all at once, and double click a row to inspect its config.json."
     },
     "author": "DouBao",
-    "name": { "zh-cn": "开发工具", "en-us": "DevTools" },
+    "version": ["re-0.0", "pre-0.0.1"],
+    "allow_load": ["*"],
     "enter": "enter.py"
 }
