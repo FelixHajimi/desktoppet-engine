@@ -68,9 +68,8 @@ api.menu_structure = [
 | `physical_sim` | 是否启用物理模拟；拖动期间为 `False`，松手后恢复 `True` |
 | `anim_switch` | 是否启用静止/运动动画自动切换 |
 | `last_pos` | 上一帧的全局光标位置，用于计算拖动速度 |
-| `pet_config` | 桌宠配置的运行时副本，见下 |
 
-`pet_config` 的字段与 `data/pets/[桌宠]/config.json` 一一对应：`id`、`name`、`description`、`author`、`icon`、`pet_size`、`load_plugin`、`acceleration`、`elasticity`、`friction`。直接改它会影响当前运行，例如把 `acceleration` 设成 `[0, 0]` 就能让桌宠停住；这些改动不会写回文件。
+桌宠配置不再挂在 `api.v` 上，而是模块级的 `pet_config` 全局对象。插件想读当前配置，可以用 `sys.modules["__main__"].pet_config`，或者从 `api.main_window` 上取已经算好的尺寸与边界。字段与 `data/pets/[桌宠]/config.json` 一一对应：`id`、`name`、`description`、`author`、`icon`、`version`、`pet_size`、`load_plugin`、`acceleration`、`elasticity`、`friction`。直接改它会影响当前运行，例如把 `acceleration` 设成 `[0, 0]` 就能让桌宠停住；这些改动不会写回文件。
 
 物理参数的类型是原始容器（`list`、`dict`），所以插件可以原地修改；替换成新对象同样生效。
 
@@ -103,7 +102,7 @@ text = translator.exec("myplugin.title", "Title")
 
 - `Core.PluginMenuItemTemplate`：模板项基类，`init()` 与 `trigger()` 都是空实现，继承它只是为了少写两个方法。
 - `Core.Variable` / `Core.MainWindow` / `Core.Translater`：类型存根，仅用于注解，不要实例化。
-- 模块级 `destroy()`：当前引擎不会调用它。需要清理逻辑时，自己挂在菜单动作、窗口 `closeEvent` 或插件自己的卸载流程里（例如 DevTools 的做法）。
+- 模块级 `destroy()`：卸载插件时会被调用一次（`PluginManager.unload` 里检查 `hasattr(module, "destroy")`），适合放停定时器、关窗口、写回状态一类的清理逻辑。
 
 ## 下一步
 

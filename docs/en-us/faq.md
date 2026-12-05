@@ -86,9 +86,13 @@ Yes. All plugins share one process and one `api.main_window` with no isolation o
 
 The engine uses only the **primary screen's available geometry** (`availableGeometry`, taskbar excluded), so the pet never covers the taskbar and never leaves the primary screen. Moving it to another monitor currently requires changing the engine.
 
-### `_package.py` is missing from the repository
+### The app exits immediately without any window
 
-`.gitignore` excludes every `_*` path, so `_package.py`, `_test.py` and `_Template` are not in version control. Zip the plugins with any archiver; requirements are in [Plugins](plugins.md).
+The pet's `version` list does not contain the engine version. On reading the pack config the engine checks its own `VERSION` (`pre-0.0.1`) and calls `sys.exit()` without a message when it is missing. Add the version and start again, see [Pet Packs](pet-packs.md).
+
+### Where is the packaging helper
+
+The packaging helper now lives at `.src/package.py` and is committed: run `python package.py` from `.src` to rebuild every plugin zip. `.gitignore` still excludes every `_*` path, so files such as `_test.py` stay out of version control. Packaging rules are in [Plugins](plugins.md).
 
 ### Startup fails on Windows 7
 

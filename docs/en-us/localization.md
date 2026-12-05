@@ -19,7 +19,7 @@ The file is a dictionary of "key → per-language text":
 
 ```json
 {
-    "main.menu.exit": {
+    "menu.exit": {
         "zh-cn": "退出",
         "en-us": "Exit"
     }
@@ -30,12 +30,12 @@ Keys the engine uses:
 
 | Key | Where it appears |
 |---|---|
-| `main.menu.exit` | The Exit entry in the context menu |
-| `main.menu.about` | The About entry in the context menu |
-| `main.about.title` | Prefix of the About dialog title |
-| `main.about.id` / `name` / `description` / `author` / `icon` / `pet_size` / `load_plugin` | Field labels in the About dialog |
-| `main.about.acceleration` / `elasticity` / `friction` | Physics paragraphs in the About dialog |
-| `main.direction.top` / `bottom` / `left` / `right` | Edge names inside the physics paragraphs |
+| `menu.exit` | The Exit entry in the context menu |
+| `menu.about` | The About entry in the context menu |
+| `about.title` | Prefix of the About dialog title |
+| `about.id` / `name` / `description` / `author` / `version` / `icon` / `pet_size` / `load_plugin` | Field labels in the About dialog |
+| `about.acceleration` / `elasticity` / `friction` | Physics paragraphs in the About dialog |
+| `direction.top` / `bottom` / `left` / `right` | Edge names inside the physics paragraphs |
 
 The file is created as `{}` on first launch, and every key is optional: missing ones fall back to the English literal hard-coded in the engine.
 

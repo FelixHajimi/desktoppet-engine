@@ -74,7 +74,7 @@ When `load_pet` matches nothing, the engine builds a non-existent directory name
 | Release the left button | Physics resumes and the window flies off with the velocity of the last drag segment |
 | Right-click | Opens the menu: Exit, About, then one group of items per loaded plugin |
 
-The About dialog lists the pet's `id`, `name`, `description`, `author`, `icon`, `pet_size`, `load_plugin`, plus the full `acceleration`, `elasticity` and `friction` values. It is the first place to look when tuning physics.
+The About dialog lists the pet's `id`, `name`, `description`, `author`, `icon`, `version`, `pet_size`, `load_plugin`, plus the full `acceleration`, `elasticity` and `friction` values. It is the first place to look when tuning physics.
 
 ## Next steps
 
