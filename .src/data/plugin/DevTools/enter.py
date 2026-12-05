@@ -9,6 +9,18 @@ from .plugin import *
 translator = api.translater()
 
 
+def text(key: str, fallback: str) -> str:
+    return translator.exec(key, fallback) if translator is not None else fallback
+
+
+def pet_config():
+    for owner in (getattr(api, "v", None), api.main_window, sys.modules.get("__main__")):
+        config = getattr(owner, "pet_config", None)
+        if config is not None:
+            return config
+    return None
+
+
 class Item(Core.PluginMenuItemTemplate):
     def __init__(self, callback=None):
         super().__init__()
@@ -25,15 +37,15 @@ class Panel(QtWidgets.QWidget):
         self.owner = owner
         self.ids = []
         self.setWindowFlags(QtCore.Qt.Tool)
-        self.setWindowTitle(translator.exec("devtools.menu", "DevTools"))
+        self.setWindowTitle(text("devtools.menu", "DevTools"))
         self.resize(720, 440)
         self.table = QtWidgets.QTableWidget(self)
         self.table.setColumnCount(3)
         self.table.setHorizontalHeaderLabels(
             [
-                translator.exec("devtools.table.id", "Id"),
-                translator.exec("devtools.table.name", "Name"),
-                translator.exec("devtools.table.loaded", "Loaded"),
+                text("devtools.table.id", "Id"),
+                text("devtools.table.name", "Name"),
+                text("devtools.table.loaded", "Loaded"),
             ]
         )
         self.table.setSelectionBehavior(
@@ -49,19 +61,19 @@ class Panel(QtWidgets.QWidget):
         self.detail = QtWidgets.QPlainTextEdit(self)
         self.detail.setReadOnly(True)
         self.load_button = QtWidgets.QPushButton(
-            translator.exec("devtools.button.load", "Load"), self
+            text("devtools.button.load", "Load"), self
         )
         self.unload_button = QtWidgets.QPushButton(
-            translator.exec("devtools.button.unload", "Unload"), self
+            text("devtools.button.unload", "Unload"), self
         )
         self.reload_button = QtWidgets.QPushButton(
-            translator.exec("devtools.button.reload", "Reload"), self
+            text("devtools.button.reload", "Reload"), self
         )
         self.refresh_button = QtWidgets.QPushButton(
-            translator.exec("devtools.button.refresh", "Refresh"), self
+            text("devtools.button.refresh", "Refresh"), self
         )
         self.all_box = QtWidgets.QCheckBox(
-            translator.exec("devtools.option.all", "All plugins"), self
+            text("devtools.option.all", "All plugins"), self
         )
         self.editor = QtWidgets.QPlainTextEdit(self)
         self.editor.setReadOnly(True)
@@ -105,11 +117,12 @@ class Panel(QtWidgets.QWidget):
     def refresh(self):
         chosen = self.selected()
         self.ids = self.owner.candidates()
+        yes = text("devtools.table.yes", "yes")
         self.table.setRowCount(len(self.ids))
         for row, pid in enumerate(self.ids):
-            cells = [pid, self.owner.name(pid), "yes" if self.owner.loaded(pid) else ""]
-            for column, text in enumerate(cells):
-                self.table.setItem(row, column, QtWidgets.QTableWidgetItem(text))
+            cells = [pid, self.owner.name(pid), yes if self.owner.loaded(pid) else ""]
+            for column, cell in enumerate(cells):
+                self.table.setItem(row, column, QtWidgets.QTableWidgetItem(cell))
         if chosen in self.ids:
             self.table.selectRow(self.ids.index(chosen))
 
@@ -120,13 +133,13 @@ class Panel(QtWidgets.QWidget):
         data = self.owner.config_data(pid)
         if data is None:
             self.detail.setPlainText(
-                f"{pid}: {translator.exec('devtools.config.missing', 'config not found')}"
+                f"{pid}: {text('devtools.config.missing', 'config not found')}"
             )
             return
         self.detail.setPlainText(json.dumps(data, indent=2, ensure_ascii=False))
 
-    def write(self, text):
-        self.editor.appendPlainText(text)
+    def write(self, line: str):
+        self.editor.appendPlainText(line)
 
     def closeEvent(self, event):
         self.owner.window = None
@@ -137,93 +150,85 @@ class DevTools:
     def __init__(self):
         self.window = None
 
-    def manager(self):
+    def manager(self) -> Core.PluginManager:
         return api.main_window.plugin_manager
 
     def zip_configs(self):
         found = {}
-        roots = [os.path.join("data", "plugin")]
-        pets = os.path.join("data", "pets")
-        if os.path.isdir(pets):
-            for name in os.listdir(pets):
-                roots.append(os.path.join(pets, name, "plugin"))
-        for root in roots:
-            if not os.path.isdir(root):
+        root = os.path.join("data", "plugin")
+        if not os.path.isdir(root):
+            return found
+        for name in os.listdir(root):
+            if not name.endswith(".zip"):
                 continue
-            for name in os.listdir(root):
-                if not name.endswith(".zip"):
-                    continue
-                try:
-                    with zipfile.ZipFile(os.path.join(root, name)) as archive:
-                        config = json.load(archive.open("config.json"))
-                    found[config["id"]] = config
-                except Exception:
-                    continue
+            try:
+                with zipfile.ZipFile(os.path.join(root, name)) as archive:
+                    config = json.load(archive.open("config.json"))
+                found[config["id"]] = config
+            except Exception:
+                continue
         return found
 
     def candidates(self):
-        ids = [data.id for data in self.manager().plugin_data]
+        ids = list(self.manager().plugins)
         for pid in self.zip_configs():
             if pid not in ids:
                 ids.append(pid)
         return ids
 
-    def loaded(self, pid):
-        return self.manager().get_plugin_data(pid) is not None
+    def loaded(self, pid: str) -> bool:
+        plugin = self.manager().get_plugin(pid)
+        return plugin is not None and plugin[0] is not None
 
-    def name(self, pid):
-        data = self.manager().get_plugin_data(pid)
-        if data is not None:
-            return data.config.name.get("en-us", pid)
+    def name(self, pid: str) -> str:
+        plugin = self.manager().get_plugin(pid)
+        if plugin is not None:
+            return plugin[1].config.name.get("en-us", pid)
         config = self.zip_configs().get(pid, {})
         return config.get("name", {}).get("en-us", pid)
 
-    def config_data(self, pid):
-        data = self.manager().get_plugin_data(pid)
-        if data is not None:
-            return dataclasses.asdict(data.config)
+    def config_data(self, pid: str):
+        plugin = self.manager().get_plugin(pid)
+        if plugin is not None:
+            return dataclasses.asdict(plugin[1].config)
         return self.zip_configs().get(pid)
 
-    def load_plugin(self, pid):
+    def load_plugin(self, pid: str) -> str:
         manager = self.manager()
-        if manager.get_plugin_data(pid) is not None:
+        if self.loaded(pid):
             return f"{pid}: already loaded"
         if not manager.load(pid):
-            return f"{pid}: zip not found"
+            return f"{pid}: load refused"
         manager.init(pid)
-        loads = api.main_window.v.pet_config.load_plugin
-        if pid not in loads:
-            loads.append(pid)
+        config = pet_config()
+        if config is not None and pid not in config.load_plugin:
+            config.load_plugin.append(pid)
         return f"{pid}: loaded"
 
-    def unload_plugin(self, pid):
+    def unload_plugin(self, pid: str) -> str:
         manager = self.manager()
-        loads = api.main_window.v.pet_config.load_plugin
-        while pid in loads:
-            loads.remove(pid)
-        if manager.get_plugin_data(pid) is None:
+        config = pet_config()
+        if config is not None:
+            while pid in config.load_plugin:
+                config.load_plugin.remove(pid)
+        if manager.get_plugin(pid) is None:
             return f"{pid}: not loaded"
         manager.unload(pid)
-        manager.plugins.pop(pid, None)
-        for name in list(sys.modules):
-            if name == f"plugin_{pid}" or name.startswith(f"plugin_{pid}."):
-                del sys.modules[name]
         return f"{pid}: unloaded"
 
-    def reload_plugin(self, pid):
+    def reload_plugin(self, pid: str) -> str:
         manager = self.manager()
-        if manager.get_plugin_data(pid) is None:
+        if manager.get_plugin(pid) is None:
             return self.load_plugin(pid)
-        manager.reload(pid)
-        if manager.get_plugin_data(pid) is None:
-            loads = api.main_window.v.pet_config.load_plugin
-            while pid in loads:
-                loads.remove(pid)
+        if not manager.reload(pid):
+            config = pet_config()
+            if config is not None:
+                while pid in config.load_plugin:
+                    config.load_plugin.remove(pid)
             return f"{pid}: reload failed, dropped from load_plugin"
-        manager.init(pid)
         return f"{pid}: reloaded"
 
-    def request(self, action, pid):
+    def request(self, action: str, pid):
         if pid is None:
             self.write("nothing selected")
             return
@@ -244,9 +249,9 @@ class DevTools:
         if self.window is not None:
             self.window.refresh()
 
-    def write(self, text):
+    def write(self, line: str):
         if self.window is not None:
-            self.window.write(text)
+            self.window.write(line)
 
     def open_panel(self):
         if self.window is None:
@@ -255,11 +260,22 @@ class DevTools:
         self.window.show()
         self.window.raise_()
 
+    def close(self):
+        if self.window is not None:
+            window = self.window
+            self.window = None
+            window.close()
+
 
 devtools = DevTools()
 
+
+def destroy():
+    devtools.close()
+
+
 api.menu_structure = [
     api.classes.ElementItem(
-        "#", translator.exec("devtools.menu", "DevTools"), Item(devtools.open_panel)
+        "#", text("devtools.menu", "DevTools"), Item(devtools.open_panel)
     ),
 ]

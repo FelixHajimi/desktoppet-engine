@@ -8,6 +8,7 @@
     "devtools.table.id": { "zh-cn": "ID", "en-us": "Id" },
     "devtools.table.name": { "zh-cn": "名称", "en-us": "Name" },
     "devtools.table.loaded": { "zh-cn": "已加载", "en-us": "Loaded" },
+    "devtools.table.yes": { "zh-cn": "是", "en-us": "yes" },
     "devtools.config.missing": {
         "zh-cn": "找不到配置",
         "en-us": "config not found"
