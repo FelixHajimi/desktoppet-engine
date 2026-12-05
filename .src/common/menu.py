@@ -39,7 +39,6 @@ def menu_generate(master: QtWidgets.QMenu, structure: MenuStructure):
             elif item.type == "#":
                 new_action = QtGui.QAction(item.label, master)
                 new_action.triggered.connect(item.callback.trigger)
-                item.callback.init()
                 master.addAction(new_action)
             elif item.type == "-":
                 master.addSeparator()

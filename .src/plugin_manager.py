@@ -1,5 +1,7 @@
 import json
+import os
 import sys
+import time
 import types
 import typing
 import zipfile
@@ -13,9 +15,67 @@ if typing.TYPE_CHECKING:
     from .window import Window
 
 
+@dataclass
+class UpdateFuncItem:
+    func: typing.Callable
+    delay: int
+    last_time: float
+
+
+class API:
+    @dataclass
+    class Classes:
+        ElementItem: object = ElementItem
+        ContainerItemHead: object = ContainerItemHead
+        ContainerItem: object = ContainerItem
+        MenuStructure: object = MenuStructure
+        UpdateFuncItem: object = UpdateFuncItem
+
+    menu_structure: MenuStructure
+
+    def __init__(
+        self, plugin_id: str, plugin_zipfile: zipfile.ZipFile, main_window: "Window"
+    ):
+        self.v = main_window.v
+        self.plugin_manager = main_window.plugin_manager
+        self.update_func: typing.List[UpdateFuncItem] = []
+
+        self.plugin_id: str = plugin_id
+        self.pet_config = state.pet_config
+        self.setting = state.setting
+        self.dir_path = state.dir_path
+        self.data_dir = os.path.join(
+            os.path.dirname(state.dir_path.pet.config), "plugin_data", plugin_id
+        )
+        os.makedirs(self.data_dir, exist_ok=True)
+        self.left_edge = state.left_edge
+        self.right_edge = state.right_edge
+        self.top_edge = state.top_edge
+        self.bottom_edge = state.bottom_edge
+
+        def get_translater(plugin_zipfile=plugin_zipfile):
+            return (
+                Translater(
+                    json.load(plugin_zipfile.open("language.json")),
+                    state.setting.language,
+                )
+                if "language.json" in plugin_zipfile.namelist()
+                else None
+            )
+
+        self.translater = get_translater()
+
+        self.classes = self.Classes()
+        self.main_window = main_window
+
+
+class PluginModule(types.ModuleType):
+    api: API
+
+
 class PluginManager:
     def __init__(self, main_window: "Window"):
-        self.plugins: typing.Dict[str, typing.Tuple[types.ModuleType, PluginData]] = {}
+        self.plugins: typing.Dict[str, typing.Tuple[PluginModule, PluginData]] = {}
         self.main_window = main_window
 
     def load(self, id: str) -> bool:
@@ -49,9 +109,12 @@ class PluginManager:
         if plugin is None:
             return False
         plugin_data = plugin[1]
+        plugin_module = plugin[0]
 
-        if hasattr(plugin[0], "destroy"):
-            plugin[0].destroy()
+        if plugin_module is not None:
+            if hasattr(plugin_module, "destroy"):
+                plugin_module.destroy()
+            plugin_module.api.update_func.clear()
         plugin_data.zip_file.close()
         for module in plugin_data.modules:
             sys.modules.pop(module, None)
@@ -66,17 +129,17 @@ class PluginManager:
 
     def get_plugin(
         self, id: str, default: typing.Any = None
-    ) -> typing.Union[typing.Tuple[types.ModuleType, PluginData], None]:
+    ) -> typing.Union[typing.Tuple[PluginModule, PluginData], None]:
         return self.plugins.get(id, default)
 
     def init(self, id: str) -> bool:
         plugin = self.get_plugin(id)
-        if not plugin:
+        if plugin is None:
             return False
         plugin_data = plugin[1]
 
         plugin_name = f"plugin_{plugin_data.id}"
-        plugin_module = types.ModuleType(plugin_name)
+        plugin_module: PluginModule = types.ModuleType(plugin_name)
         plugin_module.__package__ = plugin_name
         plugin_module.__path__ = []
         sys.modules[plugin_name] = plugin_module
@@ -96,8 +159,7 @@ class PluginManager:
                 self.plugins[id][1].modules.append(sub_name)
                 exec(plugin_data.zip_file.open(name).read(), sub.__dict__)
 
-        def get_api(plugin: typing.Tuple[types.ModuleType, PluginData] = plugin) -> API:
-            plugin_data = plugin[1]
+        def get_api(plugin_data: PluginData = plugin_data) -> API:
             return API(plugin_data.id, plugin_data.zip_file, self.main_window)
 
         plugin_module.api = get_api()
@@ -108,41 +170,18 @@ class PluginManager:
         self.plugins[id] = (plugin_module, self.plugins[id][1])
         return True
 
+    def run_update(self):
+        for plugin, plugin_data in self.plugins.values():
+            if plugin is None:
+                continue
+            for index, item in enumerate(plugin.api.update_func):
+                if time.monotonic() * 1000 - item.last_time >= item.delay:
+                    plugin.api.update_func[index].last_time = time.monotonic() * 1000
+                    item.func()
+
     def join_menu_structure(self, id: str, menu_structure: MenuStructure):
         plugin = self.get_plugin(id)
         if plugin is not None:
             menu_structure.append(ElementItem("-"))
             for item in getattr(plugin[0].api, "menu_structure", []):
                 menu_structure.append(item)
-
-
-class API:
-    @dataclass
-    class Classes:
-        ElementItem: object = ElementItem
-        ContainerItemHead: object = ContainerItemHead
-        ContainerItem: object = ContainerItem
-        MenuStructure: object = MenuStructure
-
-    menu_structure: MenuStructure
-
-    def __init__(
-        self, plugin_id: str, plugin_zipfile: zipfile.ZipFile, main_window: "Window"
-    ):
-        self.plugin_id: str = plugin_id
-        self.classes = self.Classes()
-        self.v = main_window.v
-        self.main_window = main_window
-        self.translater = lambda plugin_zipfile=plugin_zipfile: (
-            Translater(
-                json.load(plugin_zipfile.open("language.json")),
-                state.setting.language,
-            )
-            if "language.json" in plugin_zipfile.namelist()
-            else None
-        )
-
-        self.left_edge = state.left_edge
-        self.right_edge = state.right_edge
-        self.top_edge = state.top_edge
-        self.bottom_edge = state.bottom_edge
