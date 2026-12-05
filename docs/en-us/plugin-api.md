@@ -11,7 +11,13 @@ When a plugin loads, the engine builds one `API` instance and injects it as the 
 | `api.classes` | object | Classes for declaring menus: `ElementItem`, `ContainerItemHead`, `ContainerItem`, `MenuStructure` |
 | `api.v` | runtime state | Position, velocity, physics switches and more, listed below |
 | `api.main_window` | pet window | Its methods, such as `move()` and `load_movie()` |
-| `api.translater()` | function | Returns a `Translater` bound to this plugin's `language.json`, or `None` when the plugin has no such file |
+| `api.translater` | `Translater` or `None` | Translator bound to this plugin's `language.json`; `None` when the zip has no such file |
+| `api.plugin_manager` | plugin manager | The same object as `api.main_window.plugin_manager`; can load, unload and reload other plugins |
+| `api.update_func` | list | This plugin's periodic callbacks, `UpdateFuncItem` entries checked by the engine every frame |
+| `api.pet_config` | `PetConfig` | The current pet's configuration, described below |
+| `api.setting` | `Setting` | Launch settings, the two fields of `setting.json` |
+| `api.dir_path` | `DirPath` | The absolute paths the engine collected |
+| `api.data_dir` | str | A data directory for this plugin alone, created from its `id` when `api` is built |
 | `api.left_edge` / `right_edge` / `top_edge` / `bottom_edge` | int | The four edges of the primary screen's available geometry |
 
 `api.classes.ContainerItem` and `api.classes.MenuStructure` are type aliases for annotations and cannot be instantiated.
@@ -69,7 +75,7 @@ Note that a `#` item's menu text comes from the `label` given to `ElementItem`; 
 | `anim_switch` | Whether idle/moving animation switching is enabled |
 | `last_pos` | Previous frame's global cursor position, used to derive drag velocity |
 
-The pet configuration no longer hangs off `api.v`; it is a module-level `pet_config` global. Plugins that need it can read `sys.modules["__main__"].pet_config`, or use the size and edges already exposed by `api.main_window`. The fields mirror `data/pets/[pet]/config.json`: `id`, `name`, `description`, `author`, `icon`, `version`, `pet_size`, `load_plugin`, `acceleration`, `elasticity`, `friction`. Changing it affects the running pet — setting `acceleration` to `[0, 0]` freezes it in place — and nothing is written back to disk.
+The pet configuration lives on `api.pet_config`. The fields mirror `data/pets/[pet]/config.json`: `id`, `name`, `description`, `author`, `icon`, `version`, `pet_size`, `load_plugin`, `acceleration`, `elasticity`, `friction`. Changing it affects the running pet — setting `acceleration` to `[0, 0]` freezes it in place — and nothing is written back to disk.
 
 Physics values are plain containers (`list`, `dict`), so plugins may mutate them in place or replace them outright; both work.
 
@@ -90,11 +96,38 @@ Frequently used members:
 ## Translator
 
 ```python
-translator = api.translater()
-text = translator.exec("myplugin.title", "Title")
+translator = api.translater
+if translator is not None:
+    text = translator.exec("myplugin.title", "Title")
 ```
 
-`api.translater` is a function, not an attribute: each call re-reads `language.json` from the plugin zip, so text follows a hot reload. A plugin without `language.json` gets `None`, and calling `exec` on it raises, so either always ship the file or guard the result. Key naming and fallback rules are in [Localization](localization.md).
+`api.translater` is an attribute, read once from the plugin zip's `language.json` while `api` is built; it does not refresh itself, so reload the plugin after editing strings. A plugin without `language.json` gets `None`, and calling `exec` on it raises, so guard it or always ship the file.
+
+`Translater` exposes two lookups:
+
+| Method | Description |
+|---|---|
+| `exec(key, fallback="")` | Raw lookup, no formatting; returns `fallback` for a missing key |
+| `text(key, fallback="", **kwargs)` | `exec` followed by `str.format`, with `kwargs` filling `{name}` placeholders |
+
+```python
+text = api.translater.text("myplugin.count", "Loaded {count} plugins", count=3)
+```
+
+A missing key is logged once, not on every frame. Key naming and fallback rules are in [Localization](localization.md).
+
+## Logging
+
+There is no logger field on `api`; plugins use the standard library:
+
+```python
+import logging
+
+logger = logging.getLogger(f"plugin_{api.plugin_id}")
+logger.info("menu built")
+```
+
+The engine has already configured the root logger, so records land in the same log files; details are under Logging in [Plugins](plugins.md).
 
 ## Other contents of the stub
 
