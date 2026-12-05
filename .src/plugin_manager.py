@@ -1,4 +1,5 @@
 import json
+import os
 import sys
 import types
 import typing
@@ -33,6 +34,10 @@ class API:
         self.pet_config = state.pet_config
         self.setting = state.setting
         self.dir_path = state.dir_path
+        self.data_dir = os.path.join(
+            os.path.dirname(state.dir_path.pet.config), "plugin_data", plugin_id
+        )
+        os.makedirs(self.data_dir, exist_ok=True)
         self.left_edge = state.left_edge
         self.right_edge = state.right_edge
         self.top_edge = state.top_edge
