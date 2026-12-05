@@ -26,6 +26,7 @@ class DirPath:
 
         image: Image
 
+    log: str
     pet: Pet
     plugin: typing.List[str]
     resource: Resource
