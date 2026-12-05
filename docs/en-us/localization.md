@@ -36,8 +36,9 @@ Keys the engine uses:
 | `about.id` / `name` / `description` / `author` / `version` / `icon` / `pet_size` / `load_plugin` | Field labels in the About dialog |
 | `about.acceleration` / `elasticity` / `friction` | Physics paragraphs in the About dialog |
 | `direction.top` / `bottom` / `left` / `right` | Edge names inside the physics paragraphs |
+| `log.*` | Log messages such as `log.startup`, `log.plugin.inited` or `log.physics.invalid`, filled through `Translater.text` with `{placeholder}` values |
 
-The file is created as `{}` on first launch, and every key is optional: missing ones fall back to the English literal hard-coded in the engine.
+The file is created as `{}` on first launch, and every key is optional: missing ones fall back to the English literal hard-coded in the engine. `log.*` behaves the same way — the record is still written, just in English.
 
 ## Plugin strings: language.json
 
@@ -45,25 +46,25 @@ Ship a `language.json` next to `config.json` inside the plugin zip, in the same 
 
 ```json
 {
-    "template.menu": {
+    "example.menu": {
         "zh-cn": "你好，世界！",
         "en-us": "Hello world!"
     },
-    "template.message": {
+    "example.message": {
         "zh-cn": "你好，世界！",
         "en-us": "Hello world!"
     }
 }
 ```
 
-Plugins read it through `api.translater()`:
+Plugins read it through `api.translater`:
 
 ```python
-translator = api.translater()
-label = translator.exec("template.menu", "Hello world!")
+translator = api.translater
+label = translator.exec("example.menu", "Hello world!")
 ```
 
-Convention: prefix keys with the plugin id or a stable prefix (for example `command_line.menu`, `devtools.button.load`). Each plugin reads only its own `language.json` and tables are never shared across plugins, so a duplicate key cannot leak into another plugin; the prefix is for clarity in logs, error messages and when copying code between packages.
+Convention: prefix keys with the plugin id or a stable prefix (for example `example.menu`, `example.count`). Each plugin reads only its own `language.json` and tables are never shared across plugins, so a duplicate key cannot leak into another plugin; the prefix is for clarity in logs, error messages and when copying code between packages.
 
 ## Fallback rules
 
@@ -75,7 +76,7 @@ Convention: prefix keys with the plugin id or a stable prefix (for example `comm
 
 If the key is absent altogether, `fallback` is used. Its default is an empty string, so always pass one unless an empty label is acceptable.
 
-A plugin without `language.json` gets `None` from `api.translater()`. Do not call `exec` on that — either ship the file or check the return value first.
+A plugin without `language.json` has `api.translater` set to `None`. Do not call `exec` on that — either ship the file or check for `None` first.
 
 ## Adding a language
 

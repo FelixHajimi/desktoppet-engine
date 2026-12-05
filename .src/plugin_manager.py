@@ -83,11 +83,21 @@ class PluginManager:
     def load(self, id: str) -> bool:
         zip_file = None
         for path in state.dir_path.plugin:
-            with zipfile.ZipFile(path) as f:
-                config = PluginConfig(**json.load(f.open("config.json")))
-                if config.id == id:
-                    zip_file = zipfile.ZipFile(path)
-                    break
+            try:
+                with zipfile.ZipFile(path) as f:
+                    config = PluginConfig(**json.load(f.open("config.json")))
+                    if config.id == id:
+                        zip_file = zipfile.ZipFile(path)
+                        break
+            except (zipfile.BadZipFile, OSError):
+                self.logger.warning(
+                    state.translater.text(
+                        "log.plugin.source_failed",
+                        "Plugin source {path} can not be opened",
+                        path=os.path.basename(path),
+                    )
+                )
+                continue
         if zip_file is None:
             self.logger.debug(
                 state.translater.text(

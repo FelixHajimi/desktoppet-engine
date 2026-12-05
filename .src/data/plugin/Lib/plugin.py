@@ -89,6 +89,7 @@ class Core:
 
         map: typing.Dict[str, typing.Dict[str, typing.Any]]
         language: str
+        missing_keys: typing.Set[str]
 
         def __init__(
             self, map: typing.Dict[str, typing.Dict[str, typing.Any]], language: str
@@ -96,6 +97,7 @@ class Core:
         def exec(
             self, key: str, fallback: str = ""
         ) -> typing.Union[str, typing.Any]: ...
+        def text(self, key: str, fallback: str = "", **kwargs: typing.Any) -> str: ...
 
     @dataclass
     class Variable:
@@ -104,8 +106,8 @@ class Core:
         """
 
         press_pos: QtCore.QPoint
-        position: typing.List[int]
-        motion: typing.List[int]
+        position: typing.List[float]
+        motion: typing.List[float]
         physical_sim: bool
         anim_switch: bool
         last_pos: QtCore.QPoint
@@ -144,16 +146,13 @@ class Core:
         class UpdateFuncItem:
             func: typing.Callable
             delay: int
-            last_time: int
+            last_time: float
 
     @dataclass
     class DirPath:
-        Plugin = typing.List[str]
-
         @dataclass
         class Pet:
-            Plugin = typing.List[str]
-            plugin: Plugin
+            plugin: typing.List[str]
 
             @dataclass
             class Resource:
@@ -171,8 +170,9 @@ class Core:
 
             image: Image
 
+        log: str
         pet: Pet
-        plugin: Plugin
+        plugin: typing.List[str]
         resource: Resource
         language: str
         setting: str
@@ -216,6 +216,11 @@ class Core:
         def init(self, id: str) -> bool:
             """
             Initialization the plugin
+            """
+
+        def run_update(self):
+            """
+            Run the update callbacks registered by every plugin, delay is in milliseconds
             """
 
         def join_menu_structure(
@@ -266,7 +271,7 @@ class API:
     bottom_edge: int
 
     # Callable
-    translater: Core.Translater
+    translater: typing.Optional[Core.Translater]
 
     # Classes
     classes: Core.Classes

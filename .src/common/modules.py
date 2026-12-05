@@ -74,8 +74,8 @@ class Translater:
 @dataclass
 class Variable:
     press_pos: QtCore.QPoint
-    position: typing.List[int]
-    motion: typing.List[int]
+    position: typing.List[float]
+    motion: typing.List[float]
     physical_sim: bool
     anim_switch: bool
     last_pos: QtCore.QPoint
