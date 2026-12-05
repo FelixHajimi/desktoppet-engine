@@ -19,17 +19,17 @@ data/plugin/Example/
 
 ```json
 {
-    "id": "template",
+    "id": "example",
     "allow_load": ["*"],
     "version": ["pre-0.0.1"],
     "description": {
-        "zh-cn": "插件模板",
-        "en-us": "Plugin template"
+        "zh-cn": "示例插件",
+        "en-us": "Example plugin"
     },
     "author": "FelixHajimi",
     "name": {
-        "zh-cn": "模板",
-        "en-us": "Template"
+        "zh-cn": "示例",
+        "en-us": "Example"
     },
     "enter": "enter.py"
 }
@@ -37,7 +37,7 @@ data/plugin/Example/
 
 | Key | Description |
 |---|---|
-| `id` | Unique id used in the pet's `load_plugin` and by DevTools |
+| `id` | Unique id used in the pet's `load_plugin`, and by `PluginManager` when loading manually |
 | `allow_load` | Pet ids allowed to load this plugin, `["*"]` meaning any. **`load()` enforces it**: when the current pet's `id` is not listed, the plugin is not loaded |
 | `version` | Engine versions this plugin supports. Must contain the engine's `VERSION` (`pre-0.0.1`), otherwise `load()` returns `False` |
 | `name` | Localized plugin name, used in menus and tool panels |
@@ -50,19 +50,19 @@ data/plugin/Example/
 ```python
 from .plugin import *
 
-translator = api.translater()
+translator = api.translater
 
 
 class HelloWorld(Core.PluginMenuItemTemplate):
     def trigger(self):
         super().trigger()
-        print(translator.exec("template.message", "Hello world!"))
+        print(translator.exec("example.message", "Hello world!"))
 
 
 api.menu_structure = [
     api.classes.ElementItem(
         "#",
-        translator.exec("template.menu", "Hello world!"),
+        translator.exec("example.menu", "Hello world!"),
         HelloWorld(),
     ),
 ]
@@ -71,8 +71,24 @@ api.menu_structure = [
 Points to keep in mind:
 
 - `from .plugin import *` brings in `Core`, `API`, the Qt names, and the injected `api`.
+- `api.translater` is an attribute, not a call; it is `None` when the zip has no `language.json`, see [Plugin API](plugin-api.md).
 - Assigning `api.menu_structure` publishes the menu; the engine reads it on every right-click.
 - The entry file runs exactly once, so module-level state is safe to keep there.
+
+## Logging
+
+The engine configures the root logger at startup, so a plugin never needs its own `FileHandler`; plain standard library calls are enough:
+
+```python
+import logging
+
+logger = logging.getLogger(f"plugin_{api.plugin_id}")
+logger.info("loaded")
+```
+
+Records bubble up the logger tree into the same files the engine writes. Prefixing the name with the plugin id is what makes `%(name)s` readable; the logger stays registered after the plugin unloads, so a reload reuses the same object.
+
+Where the files land and at which level is covered under Logging in [Getting Started](getting-started.md). Do not call `logging.basicConfig()` from a plugin: it adds a second handler to the root and every record is written twice.
 
 ## Load flow
 
@@ -81,11 +97,11 @@ The engine runs two steps per id:
 1. **`load(id)`**: walks the zips under `data/plugin/`, reads each `config.json` and compares `id`; on a hit it then checks `allow_load` (the current pet id) and `version` (engine `VERSION`), and only keeps the zip handle when all three match. Any mismatch returns `False`.
 2. **`init(id)`**: creates a module package named `plugin_[id]` and registers it in `sys.modules`; loads every `.py` in the zip root except the entry file and `__init__.py` as a submodule; builds the `api` object; finally executes the entry file. Every registered name is recorded in `PluginData.modules`.
 
-At startup `Window` runs both steps for every id in `pet_config.load_plugin`. Manual loading, for example through DevTools, must also perform both.
+At startup `Window` runs both steps for every id in `pet_config.load_plugin`. Manual loading must also do both: `api.plugin_manager.load(id)` followed by `init(id)`.
 
 `unload(id)` calls the plugin module's `destroy()` when it exists, closes the zip handle, drops every module listed in `PluginData.modules` from `sys.modules`, and finally removes the engine's record. `reload(id)` runs `unload`, `load` and `init` in order and returns `False` as soon as one fails, so a half-assembled plugin is never left behind.
 
-`load` only searches `data/plugin/`; the per-pet `plugin/` directory is created but not loaded in the current version.
+`load` searches only `data/plugin/`. The zips under a pet's own `plugin/` are scanned into `DirPath.pet.plugin`, but `load` never reads that list, so a plugin placed there is not loaded.
 
 ## Precedence
 
@@ -120,5 +136,5 @@ The working copy ships a one-command helper, `.src/package.py`: run `python pack
 ## Next steps
 
 - Menus, state and translator: [Plugin API](plugin-api.md)
-- Copy a shipped plugin: [Bundled Plugins](bundled-plugins.md)
+- Copy the type base: [Bundled Plugins](bundled-plugins.md)
 - Text: [Localization](localization.md)
