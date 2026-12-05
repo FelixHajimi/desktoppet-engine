@@ -264,6 +264,7 @@ class API:
     pet_config: Core.PetConfig
     setting: Core.Setting
     dir_path: Core.DirPath
+    data_dir: str
     left_edge: int
     right_edge: int
     top_edge: int

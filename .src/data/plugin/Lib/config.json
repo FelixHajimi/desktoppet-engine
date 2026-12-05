@@ -1,0 +1,12 @@
+{
+    "id": "lib",
+    "name": { "zh-cn": "内置库", "en-us": "Bulit-in Lib" },
+    "description": {
+        "zh-cn": "",
+        "en-us": ""
+    },
+    "author": "FelixHajimi",
+    "version": ["re-0.0", "pre-0.0.1"],
+    "allow_load": ["*"],
+    "enter": "enter.py"
+}
