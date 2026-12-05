@@ -45,14 +45,20 @@ On Windows 7, use a binding that still supports it, for example `pip install PyQ
 
 ```bash
 cd .src
-python main.py
+python run.py
 ```
 
 The engine creates the missing `data/` skeleton on first launch, then loads the pet named by `data/setting.json` → `load_pet`.
 
 ```
 .src/
-├─ main.py
+├─ run.py                  entry point, registers the package
+├─ app.py                  directory skeleton, Qt application, event loop
+├─ init.py                 reads setting.json and the pet config
+├─ window.py               window, animation and main loop
+├─ physics.py              per-frame physics step
+├─ plugin_manager.py       plugin loading and unloading
+├─ common/                 shared config models, menu items, paths, state
 └─ data/
    ├─ setting.json           launch settings
    ├─ language.json          engine UI strings
