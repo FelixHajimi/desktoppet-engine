@@ -1,4 +1,7 @@
+import logging
+
 from .common.modules import PetConfig, Variable
+from .common.state import state
 
 
 def step(
@@ -9,6 +12,7 @@ def step(
     top_edge: int,
     bottom_edge: int,
 ):
+    logger = logging.getLogger(__name__)
     for _dict in (pet_config.elasticity, pet_config.friction):
         for key in ("top", "bottom", "left", "right"):
             _dict[key] = _dict.get(key, 0)
@@ -53,3 +57,17 @@ def step(
     v.motion = [round(num, 3) for num in v.motion]
     v.position[0] += v.motion[0]
     v.position[1] += v.motion[1]
+
+    if not all(
+        abs(value) != float("inf") for value in list(v.position) + list(v.motion)
+    ):
+        logger.error(
+            state.translater.text(
+                "log.physics.invalid",
+                "Invalid physics value: position {position}, motion {motion}, reset",
+                position=v.position,
+                motion=v.motion,
+            )
+        )
+        v.position = [0, 0]
+        v.motion = [0, 0]

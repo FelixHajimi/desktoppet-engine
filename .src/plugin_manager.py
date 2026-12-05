@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import sys
 import time
@@ -77,6 +78,7 @@ class PluginManager:
     def __init__(self, main_window: "Window"):
         self.plugins: typing.Dict[str, typing.Tuple[PluginModule, PluginData]] = {}
         self.main_window = main_window
+        self.logger = logging.getLogger(__name__)
 
     def load(self, id: str) -> bool:
         zip_file = None
@@ -86,23 +88,59 @@ class PluginManager:
                 if config.id == id:
                     zip_file = zipfile.ZipFile(path)
                     break
-        if (
-            zip_file is not None
-            and (state.pet_config.id in config.allow_load or "*" in config.allow_load)
-            and VERSION in config.version
-        ):
-            self.plugins[id] = (
-                None,
-                PluginData(
+        if zip_file is None:
+            self.logger.debug(
+                state.translater.text(
+                    "log.plugin.not_found",
+                    "Plugin {id} not found after scanning {count} zips",
                     id=id,
-                    config=PluginConfig(**json.load(zip_file.open("config.json"))),
-                    zip_file=zip_file,
-                    modules=[],
-                ),
+                    count=len(state.dir_path.plugin),
+                )
             )
-            return True
-        else:
             return False
+        if not (state.pet_config.id in config.allow_load or "*" in config.allow_load):
+            self.logger.debug(
+                state.translater.text(
+                    "log.plugin.denied",
+                    "Plugin {id} refused: allow list {allow}, current pet {pet}",
+                    id=id,
+                    allow=config.allow_load,
+                    pet=state.pet_config.id,
+                )
+            )
+            zip_file.close()
+            return False
+        if VERSION not in config.version:
+            self.logger.warning(
+                state.translater.text(
+                    "log.plugin.version",
+                    "Plugin {id} version mismatch: engine {engine}, supported {supported}",
+                    id=id,
+                    engine=VERSION,
+                    supported=config.version,
+                )
+            )
+            zip_file.close()
+            return False
+        self.plugins[id] = (
+            None,
+            PluginData(
+                id=id,
+                config=PluginConfig(**json.load(zip_file.open("config.json"))),
+                zip_file=zip_file,
+                modules=[],
+            ),
+        )
+        self.logger.info(
+            state.translater.text(
+                "log.plugin.loaded",
+                "Plugin {id} loaded ({name}, enter {enter})",
+                id=id,
+                name=config.name[state.setting.language],
+                enter=config.enter,
+            )
+        )
+        return True
 
     def unload(self, id: str) -> bool:
         plugin = self.get_plugin(id)
@@ -113,17 +151,42 @@ class PluginManager:
 
         if plugin_module is not None:
             if hasattr(plugin_module, "destroy"):
-                plugin_module.destroy()
+                try:
+                    plugin_module.destroy()
+                except Exception:
+                    self.logger.exception(
+                        state.translater.text(
+                            "log.plugin.destroy_failed",
+                            "Plugin {id} destroy failed",
+                            id=id,
+                        )
+                    )
             plugin_module.api.update_func.clear()
         plugin_data.zip_file.close()
         for module in plugin_data.modules:
             sys.modules.pop(module, None)
         self.plugins.pop(id, None)
+        self.logger.info(
+            state.translater.text(
+                "log.plugin.unloaded",
+                "Plugin {id} unloaded, {count} modules cleaned",
+                id=id,
+                count=len(plugin_data.modules),
+            )
+        )
         return True
 
     def reload(self, id: str) -> bool:
         for action in (self.unload, self.load, self.init):
             if not action(id):
+                self.logger.warning(
+                    state.translater.text(
+                        "log.plugin.reload_failed",
+                        "Plugin {id} reload failed at {step}",
+                        id=id,
+                        step=action.__name__,
+                    )
+                )
                 return False
         return True
 
@@ -157,31 +220,85 @@ class PluginManager:
                 sub.__file__ = name
                 sys.modules[sub_name] = sub
                 self.plugins[id][1].modules.append(sub_name)
-                exec(plugin_data.zip_file.open(name).read(), sub.__dict__)
+                try:
+                    exec(plugin_data.zip_file.open(name).read(), sub.__dict__)
+                except Exception:
+                    self.logger.exception(
+                        state.translater.text(
+                            "log.plugin.module_failed",
+                            "Plugin {id} submodule {module} failed",
+                            id=id,
+                            module=name,
+                        )
+                    )
+                    for module in plugin_data.modules:
+                        sys.modules.pop(module, None)
+                    plugin_data.modules = []
+                    return False
 
         def get_api(plugin_data: PluginData = plugin_data) -> API:
             return API(plugin_data.id, plugin_data.zip_file, self.main_window)
 
         plugin_module.api = get_api()
-        exec(
-            plugin_data.zip_file.open(plugin_data.config.enter).read(),
-            plugin_module.__dict__,
-        )
+        try:
+            exec(
+                plugin_data.zip_file.open(plugin_data.config.enter).read(),
+                plugin_module.__dict__,
+            )
+        except Exception:
+            self.logger.exception(
+                state.translater.text(
+                    "log.plugin.enter_failed",
+                    "Plugin {id} entry {enter} failed",
+                    id=id,
+                    enter=plugin_data.config.enter,
+                )
+            )
+            return False
         self.plugins[id] = (plugin_module, self.plugins[id][1])
+        self.logger.info(
+            state.translater.text(
+                "log.plugin.inited",
+                "Plugin {id} initialized with {count} modules",
+                id=id,
+                count=len(plugin_data.modules),
+            )
+        )
         return True
 
     def run_update(self):
-        for plugin, plugin_data in self.plugins.values():
+        for plugin_id, (plugin, _plugin_data) in list(self.plugins.items()):
             if plugin is None:
                 continue
-            for index, item in enumerate(plugin.api.update_func):
+            for item in list(plugin.api.update_func):
                 if time.monotonic() * 1000 - item.last_time >= item.delay:
-                    plugin.api.update_func[index].last_time = time.monotonic() * 1000
-                    item.func()
+                    item.last_time = time.monotonic() * 1000
+                    try:
+                        item.func()
+                    except Exception:
+                        plugin.api.update_func.remove(item)
+                        self.logger.exception(
+                            state.translater.text(
+                                "log.plugin.update_failed",
+                                "Plugin {id} update callback failed and was removed",
+                                id=plugin_id,
+                            )
+                        )
 
     def join_menu_structure(self, id: str, menu_structure: MenuStructure):
         plugin = self.get_plugin(id)
-        if plugin is not None:
-            menu_structure.append(ElementItem("-"))
-            for item in getattr(plugin[0].api, "menu_structure", []):
-                menu_structure.append(item)
+        if plugin is None:
+            return
+        items = getattr(plugin[0].api, "menu_structure", [])
+        if not items:
+            self.logger.debug(
+                state.translater.text(
+                    "log.plugin.menu_missing",
+                    "Plugin {id} has no menu_structure",
+                    id=id,
+                )
+            )
+            return
+        menu_structure.append(ElementItem("-"))
+        for item in items:
+            menu_structure.append(item)
