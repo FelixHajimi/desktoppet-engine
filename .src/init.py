@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import pathlib
 import sys
 import time
 
@@ -78,9 +79,14 @@ with open(state.dir_path.language, encoding="utf-8") as f:
     state.translater = Translater(json.load(f), state.setting.language)
 
 logFiles = os.listdir(state.dir_path.log)
+if "last.log" in logFiles:
+    logFiles.remove("last.log")
+logFiles = sorted(
+    [os.path.abspath(state.dir_path.log + "/" + file) for file in logFiles],
+    key=lambda file: pathlib.Path(file).stat().st_mtime,
+)
 while len(logFiles) > 10:
-    os.remove(f"{state.dir_path.log}/{logFiles[0]}")
-    logFiles = os.listdir("logs")
+    os.remove(logFiles.pop(0))
 
 handlerFormatter = logging.Formatter(
     "[%(levelname)s]<%(pathname)s>(%(asctime)s)\n%(message)s\n"
