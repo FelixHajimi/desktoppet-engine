@@ -170,6 +170,8 @@ class PluginManager:
 
     def run_update(self):
         for plugin, plugin_data in self.plugins.values():
+            if plugin is None:
+                continue
             for index, item in enumerate(plugin.api.update_func):
                 if time.monotonic() * 1000 - item.last_time >= item.delay:
                     plugin.api.update_func[index].last_time = time.monotonic() * 1000
