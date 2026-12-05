@@ -45,14 +45,20 @@ Windows 7 上请选择仍支持它的绑定，例如 `pip install PyQt5 qtpy`。
 
 ```bash
 cd .src
-python main.py
+python run.py
 ```
 
 首次启动时引擎会自动补齐缺失的 `data/` 目录骨架，随后按 `data/setting.json` 的 `load_pet` 加载对应桌宠。
 
 ```
 .src/
-├─ main.py
+├─ run.py             入口，负责注册包
+├─ app.py             目录骨架、Qt 应用与事件循环
+├─ init.py            读取 setting.json 与桌宠配置
+├─ window.py          窗口、动画与主循环
+├─ physics.py         每帧的物理计算
+├─ plugin_manager.py  插件的加载与卸载
+├─ common/            配置模型、菜单项、路径与全局状态
 └─ data/
    ├─ setting.json     启动配置
    ├─ language.json    引擎界面文案

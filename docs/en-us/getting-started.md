@@ -23,7 +23,7 @@ Source and runtime data both live under `.src/`. Start from that directory, othe
 
 ```bash
 cd .src
-python main.py
+python run.py
 ```
 
 On first launch the engine fills in any missing directory skeleton, then loads the pet. The skeleton it creates is:

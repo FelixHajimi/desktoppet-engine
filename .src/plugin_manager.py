@@ -1,0 +1,148 @@
+import json
+import sys
+import types
+import typing
+import zipfile
+from dataclasses import dataclass
+
+from .common.menu import ContainerItem, ContainerItemHead, ElementItem, MenuStructure
+from .common.modules import VERSION, PluginConfig, PluginData, Translater
+from .common.state import state
+
+if typing.TYPE_CHECKING:
+    from .window import Window
+
+
+class PluginManager:
+    def __init__(self, main_window: "Window"):
+        self.plugins: typing.Dict[str, typing.Tuple[types.ModuleType, PluginData]] = {}
+        self.main_window = main_window
+
+    def load(self, id: str) -> bool:
+        zip_file = None
+        for path in state.dir_path.plugin:
+            with zipfile.ZipFile(path) as f:
+                config = PluginConfig(**json.load(f.open("config.json")))
+                if config.id == id:
+                    zip_file = zipfile.ZipFile(path)
+                    break
+        if (
+            zip_file is not None
+            and (state.pet_config.id in config.allow_load or "*" in config.allow_load)
+            and VERSION in config.version
+        ):
+            self.plugins[id] = (
+                None,
+                PluginData(
+                    id=id,
+                    config=PluginConfig(**json.load(zip_file.open("config.json"))),
+                    zip_file=zip_file,
+                    modules=[],
+                ),
+            )
+            return True
+        else:
+            return False
+
+    def unload(self, id: str) -> bool:
+        plugin = self.get_plugin(id)
+        if plugin is None:
+            return False
+        plugin_data = plugin[1]
+
+        if hasattr(plugin[0], "destroy"):
+            plugin[0].destroy()
+        plugin_data.zip_file.close()
+        for module in plugin_data.modules:
+            sys.modules.pop(module, None)
+        self.plugins.pop(id, None)
+        return True
+
+    def reload(self, id: str) -> bool:
+        for action in (self.unload, self.load, self.init):
+            if not action(id):
+                return False
+        return True
+
+    def get_plugin(
+        self, id: str, default: typing.Any = None
+    ) -> typing.Union[typing.Tuple[types.ModuleType, PluginData], None]:
+        return self.plugins.get(id, default)
+
+    def init(self, id: str) -> bool:
+        plugin = self.get_plugin(id)
+        if not plugin:
+            return False
+        plugin_data = plugin[1]
+
+        plugin_name = f"plugin_{plugin_data.id}"
+        plugin_module = types.ModuleType(plugin_name)
+        plugin_module.__package__ = plugin_name
+        plugin_module.__path__ = []
+        sys.modules[plugin_name] = plugin_module
+        self.plugins[id][1].modules.append(plugin_name)
+        for name in plugin_data.zip_file.namelist():
+            if (
+                name.endswith(".py")
+                and name != plugin_data.config.enter
+                and name != "__init__.py"
+                and "/" not in name
+            ):
+                sub_name = f"{plugin_name}.{name[:-3]}"
+                sub = types.ModuleType(sub_name)
+                sub.__package__ = plugin_data.id
+                sub.__file__ = name
+                sys.modules[sub_name] = sub
+                self.plugins[id][1].modules.append(sub_name)
+                exec(plugin_data.zip_file.open(name).read(), sub.__dict__)
+
+        def get_api(plugin: typing.Tuple[types.ModuleType, PluginData] = plugin) -> API:
+            plugin_data = plugin[1]
+            return API(plugin_data.id, plugin_data.zip_file, self.main_window)
+
+        plugin_module.api = get_api()
+        exec(
+            plugin_data.zip_file.open(plugin_data.config.enter).read(),
+            plugin_module.__dict__,
+        )
+        self.plugins[id] = (plugin_module, self.plugins[id][1])
+        return True
+
+    def join_menu_structure(self, id: str, menu_structure: MenuStructure):
+        plugin = self.get_plugin(id)
+        if plugin is not None:
+            menu_structure.append(ElementItem("-"))
+            for item in getattr(plugin[0].api, "menu_structure", []):
+                menu_structure.append(item)
+
+
+class API:
+    @dataclass
+    class Classes:
+        ElementItem: object = ElementItem
+        ContainerItemHead: object = ContainerItemHead
+        ContainerItem: object = ContainerItem
+        MenuStructure: object = MenuStructure
+
+    menu_structure: MenuStructure
+
+    def __init__(
+        self, plugin_id: str, plugin_zipfile: zipfile.ZipFile, main_window: "Window"
+    ):
+        self.plugin_id: str = plugin_id
+        self.classes = self.Classes()
+        self.v = main_window.v
+        self.main_window = main_window
+        self.translater = lambda plugin_zipfile=plugin_zipfile: (
+            Translater(
+                json.load(plugin_zipfile.open("language.json")),
+                state.setting.language,
+            )
+            if "language.json" in plugin_zipfile.namelist()
+            else None
+        )
+
+        self.left_edge = state.left_edge
+        self.right_edge = state.right_edge
+        self.top_edge = state.top_edge
+        self.bottom_edge = state.bottom_edge

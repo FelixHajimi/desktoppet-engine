@@ -66,7 +66,7 @@ A common mistake is packaging an extra directory level, which puts `config.json`
 
 ### `print` output is invisible
 
-Standard output only exists when the program is launched from a terminal with `python main.py`. Double-clicking or running a packaged executable has no console. For debugging use the `log` and `state` commands from the [Command Line](bundled-plugins.md), which also print to standard output — visible in the same terminal.
+Standard output only exists when the program is launched from a terminal with `python run.py`. Double-clicking or running a packaged executable has no console. For debugging use the `log` and `state` commands from the [Command Line](bundled-plugins.md), which also print to standard output — visible in the same terminal.
 
 ### `api.translater()` returns `None`
 
