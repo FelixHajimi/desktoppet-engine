@@ -6,18 +6,6 @@ from dataclasses import dataclass
 from qtpy import QtCore, QtGui, QtWidgets
 
 
-def destroy():
-    """
-    It is usually used to close the plugin and destroy the plugin's properties and methods
-    """
-    for item in _menu_items:
-        item.destroy()
-
-
-# Commonly used when destroying
-_menu_items: typing.List["Core.PluginMenuItemTemplate"] = []
-
-
 class Core:
     """
     Store some classes and methods that are frequently used
@@ -286,3 +274,16 @@ class API:
 
 
 api: API
+
+
+def destroy():
+    """
+    It is usually used to close the plugin and destroy the plugin's properties and methods
+    """
+    for item in _menu_items:
+        item.destroy()
+    _menu_items.clear()
+
+
+# Commonly used when destroying
+_menu_items: typing.List["Core.PluginMenuItemTemplate"] = []
