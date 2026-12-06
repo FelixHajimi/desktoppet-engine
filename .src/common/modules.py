@@ -1,3 +1,4 @@
+import logging
 import typing
 import zipfile
 from dataclasses import dataclass
@@ -51,22 +52,30 @@ class Translater:
     def __init__(
         self, map: typing.Dict[str, typing.Dict[str, typing.Any]], language: str
     ):
+        self.missing_keys: typing.Set[str] = set()
         self.map = map
         self.language = language
 
     def exec(self, key: str, fallback: str = "") -> typing.Union[str, typing.Any]:
-        return (
-            self.map[key].get(self.language, self.map[key].get("en-us", str(fallback)))
-            if key in self.map
-            else str(fallback)
+        if key not in self.map:
+            if key not in self.missing_keys:
+                self.missing_keys.add(key)
+                logging.getLogger(__name__).debug("Missing translation key: %s", key)
+            return str(fallback)
+        return self.map[key].get(
+            self.language, self.map[key].get("en-us", str(fallback))
         )
+
+    def text(self, key: str, fallback: str = "", **kwargs: typing.Any) -> str:
+        text = str(self.exec(key, fallback))
+        return text.format(**kwargs) if kwargs else text
 
 
 @dataclass
 class Variable:
     press_pos: QtCore.QPoint
-    position: typing.List[int]
-    motion: typing.List[int]
+    position: typing.List[float]
+    motion: typing.List[float]
     physical_sim: bool
     anim_switch: bool
     last_pos: QtCore.QPoint

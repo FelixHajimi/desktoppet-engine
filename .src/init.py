@@ -1,6 +1,9 @@
 import json
+import logging
 import os
+import pathlib
 import sys
+import time
 
 from qtpy import QtWidgets
 
@@ -37,6 +40,7 @@ for pet in os.listdir("data/pets"):
             break
 
 state.dir_path = DirPath(
+    log=os.path.abspath("data/log/"),
     pet=DirPath.Pet(
         plugin=[
             os.path.abspath(f"data/pets/{pet_dir}/plugin/{path}")
@@ -74,11 +78,57 @@ state.dir_path = DirPath(
 with open(state.dir_path.language, encoding="utf-8") as f:
     state.translater = Translater(json.load(f), state.setting.language)
 
+logFiles = os.listdir(state.dir_path.log)
+if "last.log" in logFiles:
+    logFiles.remove("last.log")
+logFiles = sorted(
+    [os.path.abspath(state.dir_path.log + "/" + file) for file in logFiles],
+    key=lambda file: pathlib.Path(file).stat().st_mtime,
+)
+while len(logFiles) > 10:
+    os.remove(logFiles.pop(0))
+
+handlerFormatter = logging.Formatter(
+    "[%(levelname)s]<%(pathname)s>(%(asctime)s)\n%(message)s\n"
+)
+
+startTimeHandler = logging.FileHandler(
+    f"{state.dir_path.log}/{time.strftime('%Y-%m-%d-%H', time.localtime())}.log",
+    encoding="utf-8",
+)
+startTimeHandler.setFormatter(handlerFormatter)
+startTimeHandler.setLevel(logging.WARNING)
+
+lastHandler = logging.FileHandler(
+    f"{state.dir_path.log}/last.log", "w", encoding="utf-8"
+)
+lastHandler.setFormatter(handlerFormatter)
+lastHandler.setLevel(logging.DEBUG)
+
+state.logger = logging.getLogger()
+state.logger.addHandler(startTimeHandler)
+state.logger.addHandler(lastHandler)
+state.logger.setLevel(logging.DEBUG)
+
 app = QtWidgets.QApplication(sys.argv)
 screen = app.primaryScreen().availableGeometry()
 state.left_edge = screen.left()
-state.right_edge = screen.right()
+state.right_edge = screen.right() + 1
 state.top_edge = screen.top()
-state.bottom_edge = screen.bottom()
+state.bottom_edge = screen.bottom() + 1
+state.logger.info(
+    state.translater.text(
+        "log.startup",
+        "Startup: version {version}, pet {pet}, language {language}, edges {left},{top},{right},{bottom}",
+        version=VERSION,
+        pet=state.pet_config.id,
+        language=state.setting.language,
+        left=state.left_edge,
+        top=state.top_edge,
+        right=state.right_edge,
+        bottom=state.bottom_edge,
+    )
+)
+
 
 window = Window()

@@ -32,6 +32,7 @@ On first launch the engine fills in any missing directory skeleton, then loads t
 data/
 ├─ setting.json                        {"load_pet": "test", "language": "en-us"}
 ├─ language.json                       {}
+├─ log/                                runtime logs
 ├─ pets/
 ├─ plugin/
 └─ resource/image/
@@ -58,6 +59,21 @@ Directories are only created when absent, so existing files are never overwritte
 | `language` | UI language code such as `zh-cn` or `en-us`, used by the menus, the About dialog and every plugin |
 
 When `load_pet` matches nothing, the engine builds a non-existent directory name from it and fails to read that directory, so the program cannot start. The value must equal some pet's `id`.
+
+## Logging
+
+Logs are written under `data/log/`. The root logger is set to `DEBUG` at startup and gets two handlers, each with its own floor:
+
+| File | Content |
+|---|---|
+| `last.log` | Everything from this run; truncated and rewritten on every start |
+| `YYYY-MM-DD-HH.log` | `WARNING` and above only, one file per hour, where failures of the same day pile up |
+
+Each record is `[level]<source file>(time)` followed by the message on its own line, so `last.log` is the file to read straight through and the hourly one is where you go back to the run that failed.
+
+Startup also prunes old logs: `last.log` is set aside, the rest are sorted by modification time and deleted from the oldest end until at most 10 remain. That means 10 hourly files plus `last.log`, 11 in total.
+
+The first record of every run is a `Startup:` line listing the version, the pet id, the UI language and the four screen edges. On a crash `app.py` catches the exception and writes the full traceback into `last.log`. Read it after the program has closed; do not expect it on the console.
 
 ## Window behavior
 

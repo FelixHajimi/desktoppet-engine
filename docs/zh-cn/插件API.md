@@ -11,7 +11,13 @@
 | `api.classes` | 对象 | 声明菜单用的类：`ElementItem`、`ContainerItemHead`、`ContainerItem`、`MenuStructure` |
 | `api.v` | 运行时状态 | 位置、速度、物理开关等，字段见下 |
 | `api.main_window` | 桌宠窗口 | 可以调用窗口自己的方法，如 `move()`、`load_movie()` |
-| `api.translater()` | 函数 | 返回绑定本插件 `language.json` 的 `Translater`；插件没有这个文件时返回 `None` |
+| `api.translater` | `Translater` 或 `None` | 绑定本插件 `language.json` 的翻译器；插件没有这个文件时是 `None` |
+| `api.plugin_manager` | 插件管理器 | 与 `api.main_window.plugin_manager` 同一个对象，可以加载、卸载、重载别的插件 |
+| `api.update_func` | list | 自己的定时回调清单，元素是 `UpdateFuncItem`，由引擎每帧检查 |
+| `api.pet_config` | `PetConfig` | 当前桌宠的配置，见下文 |
+| `api.setting` | `Setting` | 启动配置，即 `setting.json` 的两个字段 |
+| `api.dir_path` | `DirPath` | 引擎收集到的各条绝对路径 |
+| `api.data_dir` | str | 本插件专属的数据目录，构造 `api` 时按 `id` 建好 |
 | `api.left_edge` / `right_edge` / `top_edge` / `bottom_edge` | int | 主屏可用区域的四条边界 |
 
 `api.classes.ContainerItem` 与 `api.classes.MenuStructure` 只是类型别名，用于写注解，不能实例化。
@@ -63,13 +69,13 @@ api.menu_structure = [
 | 字段 | 说明 |
 |---|---|
 | `press_pos` | 按下鼠标时窗口内的相对坐标，拖动时用于计算偏移 |
-| `position` | `[x, y]` 窗口左上角坐标 |
-| `motion` | `[x, y]` 每帧速度，物理模拟会读写它 |
+| `position` | `[x, y]` 窗口左上角坐标，浮点；物理模拟每帧累加速度后它带小数 |
+| `motion` | `[x, y]` 每帧速度，浮点，物理模拟读写它并按三位小数取整 |
 | `physical_sim` | 是否启用物理模拟；拖动期间为 `False`，松手后恢复 `True` |
 | `anim_switch` | 是否启用静止/运动动画自动切换 |
 | `last_pos` | 上一帧的全局光标位置，用于计算拖动速度 |
 
-桌宠配置不再挂在 `api.v` 上，而是模块级的 `pet_config` 全局对象。插件想读当前配置，可以用 `sys.modules["__main__"].pet_config`，或者从 `api.main_window` 上取已经算好的尺寸与边界。字段与 `data/pets/[桌宠]/config.json` 一一对应：`id`、`name`、`description`、`author`、`icon`、`version`、`pet_size`、`load_plugin`、`acceleration`、`elasticity`、`friction`。直接改它会影响当前运行，例如把 `acceleration` 设成 `[0, 0]` 就能让桌宠停住；这些改动不会写回文件。
+桌宠配置挂在 `api.pet_config` 上，字段与 `data/pets/[桌宠]/config.json` 一一对应：`id`、`name`、`description`、`author`、`icon`、`version`、`pet_size`、`load_plugin`、`acceleration`、`elasticity`、`friction`。直接改它会影响当前运行，例如把 `acceleration` 设成 `[0, 0]` 就能让桌宠停住；这些改动不会写回文件。
 
 物理参数的类型是原始容器（`list`、`dict`），所以插件可以原地修改；替换成新对象同样生效。
 
@@ -90,11 +96,38 @@ api.menu_structure = [
 ## 翻译器
 
 ```python
-translator = api.translater()
-text = translator.exec("myplugin.title", "Title")
+translator = api.translater
+if translator is not None:
+    text = translator.exec("myplugin.title", "Title")
 ```
 
-`api.translater` 是一个函数而不是属性，每次调用都会重新读取插件 zip 里的 `language.json`，所以插件热重载后文案会跟着更新。没有 `language.json` 的插件会得到 `None`，直接调用 `exec` 会报错，需要自己判空或始终提供该文件。键名与回落规则见 [多语言](多语言.md)。
+`api.translater` 是属性，构造 `api` 时读取一次插件 zip 里的 `language.json`，之后不会自己刷新——改了文案要重载插件。插件没有 `language.json` 时它是 `None`，直接调用 `exec` 会报错，需要先判空或者始终提供该文件。
+
+`Translater` 有两个取值方法：
+
+| 方法 | 说明 |
+|---|---|
+| `exec(key, fallback="")` | 取原文，不做格式化；缺 key 时返回 `fallback` |
+| `text(key, fallback="", **kwargs)` | 在 `exec` 之上再做一次 `str.format`，`kwargs` 会替换文案里的 `{name}` 占位 |
+
+```python
+text = api.translater.text("myplugin.count", "Loaded {count} plugins", count=3)
+```
+
+同一个 key 缺失只会记一次日志，不会每帧刷屏。键名与回落规则见 [多语言](多语言.md)。
+
+## 日志
+
+`api` 里没有 logger 字段，插件直接用标准库：
+
+```python
+import logging
+
+logger = logging.getLogger(f"plugin_{api.plugin_id}")
+logger.info("menu built")
+```
+
+引擎已在启动时配置好根 logger，记录会落进同一份日志文件，细节见 [插件开发](插件开发.md) 的“日志”一节。
 
 ## 存根文件里的其他内容
 

@@ -1,0 +1,11 @@
+[tool.ruff]
+target-version = "py38"
+
+[tool.ruff.lint.pyupgrade]
+keep-runtime-typing = true
+
+[tool.ruff.lint]
+ignore = ["UP006", "BLE001", "S110", "S112", "S102"]
+
+[tool.pytest.ini_options]
+testpaths = [".src"]

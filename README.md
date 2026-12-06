@@ -25,6 +25,7 @@ A lightweight desktop pet engine built on Qt (through `qtpy`). A frameless, alwa
 - **Tunable physics** — acceleration, per-edge elasticity and per-edge friction
 - **Zip plugin system** — plugins are Python packages loaded from the zip into memory, never extracted to disk
 - **Declarative menus** — a plugin publishes its menu through a single list structure
+- **Runtime logs** — one file per run plus hourly files for warnings and errors, under `data/log/`
 
 ---
 
@@ -62,6 +63,7 @@ The engine creates the missing `data/` skeleton on first launch, then loads the 
 └─ data/
    ├─ setting.json           launch settings
    ├─ language.json          engine UI strings
+   ├─ log/                   runtime logs
    ├─ pets/[pet]/            config.json + resource/image
    ├─ plugin/                global plugins, as .zip
    └─ resource/image/        fallback assets: icon/ and movie/

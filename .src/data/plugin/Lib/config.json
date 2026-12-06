@@ -1,0 +1,12 @@
+{
+    "id": "lib",
+    "name": { "zh-cn": "内置库", "en-us": "Built-in Lib" },
+    "description": {
+        "zh-cn": "插件开发所需的内置库:常用类,菜单模板与 API 定义",
+        "en-us": "Built-in library for plugin development: shared classes, menu templates and the API definitions"
+    },
+    "author": "FelixHajimi",
+    "version": ["re-0.0", "pre-0.0.1"],
+    "allow_load": ["*"],
+    "enter": "enter.py"
+}

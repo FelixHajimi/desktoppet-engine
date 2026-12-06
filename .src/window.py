@@ -1,3 +1,7 @@
+import logging
+import os
+import time
+
 from qtpy import QtCore, QtGui, QtWidgets
 
 from .common.menu import ElementItem, MenuStructure, menu_generate
@@ -10,6 +14,8 @@ from .plugin_manager import PluginManager
 class Window(QtWidgets.QWidget):
     def __init__(self):
         super().__init__()
+        self.logger = logging.getLogger(__name__)
+        self.missing_movies = set()
         self.v = Variable(
             press_pos=QtCore.QPoint(),
             position=[0, 0],
@@ -25,24 +31,39 @@ class Window(QtWidgets.QWidget):
 
         self.plugin_manager = PluginManager(self)
         for id in state.pet_config.load_plugin:
-            self.plugin_manager.load(id)
-            self.plugin_manager.init(id)
+            for action in (self.plugin_manager.load, self.plugin_manager.init):
+                if not action(id):
+                    self.logger.warning(
+                        state.translater.text(
+                            "log.window.plugin_failed",
+                            "Plugin {id} failed to load or init",
+                            id=id,
+                        )
+                    )
+                    break
 
         self.setWindowFlags(
             QtCore.Qt.WindowType.WindowStaysOnTopHint
             | QtCore.Qt.WindowType.FramelessWindowHint
         )
         self.setAttribute(QtCore.Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.setWindowIcon(
-            QtGui.QIcon(
-                state.dir_path.pet.resource.image.get(state.pet_config.icon)
-                if state.pet_config.icon in state.dir_path.pet.resource.image
-                else state.dir_path.resource.image.icon.get(
-                    state.pet_config.icon,
-                    state.dir_path.resource.image.icon.get("default.gif"),
-                )
+        icon_path = (
+            state.dir_path.pet.resource.image.get(state.pet_config.icon)
+            if state.pet_config.icon in state.dir_path.pet.resource.image
+            else state.dir_path.resource.image.icon.get(
+                state.pet_config.icon,
+                state.dir_path.resource.image.icon.get("default.gif"),
             )
         )
+        if not icon_path:
+            self.logger.warning(
+                state.translater.text(
+                    "log.window.icon_missing",
+                    "Icon {icon} not found, and no default.gif",
+                    icon=state.pet_config.icon,
+                )
+            )
+        self.setWindowIcon(QtGui.QIcon(icon_path))
         self.setWindowTitle(state.pet_config.name)
 
         self.pet = QtWidgets.QLabel(self)
@@ -57,6 +78,32 @@ class Window(QtWidgets.QWidget):
         self.main_timer.timeout.connect(self.main_func)
         self.main_timer.start(20)
 
+        warm_up_menu = QtWidgets.QMenu(self)
+
+        warm_up_menu.addAction("warm up")
+        warm_up_menu.addSeparator()
+        warm_up_menu.addMenu(QtWidgets.QMenu(warm_up_menu))
+
+        start = time.perf_counter()
+        warm_up_menu.ensurePolished()
+        polished = time.perf_counter()
+        warm_up_menu.sizeHint()
+        hinted = time.perf_counter()
+        warm_up_menu.grab()
+        grabbed = time.perf_counter()
+
+        self.logger.debug(
+            state.translater.text(
+                "log.window.warmup",
+                "Menu warm up: polish {polish}ms, sizeHint {size}ms, grab {grab}ms",
+                polish=round((polished - start) * 1000, 2),
+                size=round((hinted - polished) * 1000, 2),
+                grab=round((grabbed - hinted) * 1000, 2),
+            )
+        )
+
+        warm_up_menu.deleteLater()
+
     def load_movie(self, id: str):
         true_path = (
             state.dir_path.pet.resource.image.get(id)
@@ -66,28 +113,49 @@ class Window(QtWidgets.QWidget):
                 state.dir_path.resource.image.movie.get("default.gif"),
             )
         )
+        if not true_path or not os.path.exists(true_path):
+            if id not in self.missing_movies:
+                self.missing_movies.add(id)
+                self.logger.warning(
+                    state.translater.text(
+                        "log.window.movie_missing",
+                        "Movie {movie} not found",
+                        movie=id,
+                    )
+                )
+            return
         if self.movie.fileName() != true_path:
             self.movie.setFileName(true_path)
             self.movie.jumpToFrame(0)
         self.movie.start()
 
     def main_func(self):
-        if self.v.physical_sim:
-            step(
-                self.v,
-                state.pet_config,
-                state.left_edge,
-                state.right_edge,
-                state.top_edge,
-                state.bottom_edge,
-            )
+        try:
+            if self.v.physical_sim:
+                step(
+                    self.v,
+                    state.pet_config,
+                    state.left_edge,
+                    state.right_edge,
+                    state.top_edge,
+                    state.bottom_edge,
+                )
 
-        self.move(*self.v.position)
-        if self.v.anim_switch:
-            if self.v.motion[0] >= 0.001 or self.v.motion[1] >= 0.001:
-                self.load_movie("moving.gif")
-            else:
-                self.load_movie("idle.gif")
+            self.move(*self.v.position)
+            if self.v.anim_switch:
+                if self.v.motion[0] >= 0.001 or self.v.motion[1] >= 0.001:
+                    self.load_movie("moving.gif")
+                else:
+                    self.load_movie("idle.gif")
+
+            self.plugin_manager.run_update()
+        except Exception:
+            self.main_timer.stop()
+            self.logger.exception(
+                state.translater.text(
+                    "log.window.crash", "Main loop failed, timer stopped"
+                )
+            )
 
     def mousePressEvent(self, event: QtGui.QMouseEvent):
         super().mousePressEvent(event)
@@ -96,12 +164,22 @@ class Window(QtWidgets.QWidget):
             self.v.press_pos = event.pos()
             self.v.motion = [0, 0]
             self.v.physical_sim = False
+            self.logger.debug(
+                state.translater.text(
+                    "log.window.drag_start", "Drag started at {pos}", pos=event.pos()
+                )
+            )
 
     def mouseReleaseEvent(self, event: QtGui.QMouseEvent):
         super().mouseReleaseEvent(event)
         if event.button() == QtCore.Qt.MouseButton.LeftButton:
             self.pet.setCursor(QtGui.QCursor(QtCore.Qt.CursorShape.OpenHandCursor))
             self.v.physical_sim = True
+            self.logger.debug(
+                state.translater.text(
+                    "log.window.drag_end", "Drag ended at {pos}", pos=self.v.position
+                )
+            )
 
     def mouseMoveEvent(self, event: QtGui.QMouseEvent):
         super().mouseMoveEvent(event)
@@ -143,6 +221,22 @@ class Window(QtWidgets.QWidget):
         ]
         for id in pet_config.load_plugin:
             self.plugin_manager.join_menu_structure(id, menu_structure)
+        start = time.perf_counter()
         menu = QtWidgets.QMenu()
         menu_generate(menu, menu_structure)
-        menu.exec_(event.globalPos())
+        elapsed = (time.perf_counter() - start) * 1000
+        if elapsed > 100:
+            self.logger.warning(
+                state.translater.text(
+                    "log.window.menu_slow",
+                    "Menu built in {ms}ms with {count} plugins",
+                    ms=round(elapsed, 2),
+                    count=len(pet_config.load_plugin),
+                )
+            )
+        try:
+            menu.exec_(event.globalPos())
+        except Exception:
+            self.logger.exception(
+                state.translater.text("log.window.menu_failed", "Menu failed to show")
+            )

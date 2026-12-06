@@ -16,5 +16,118 @@
     "direction.top": { "zh-cn": "上", "en-us": "top" },
     "direction.bottom": { "zh-cn": "下", "en-us": "bottom" },
     "direction.left": { "zh-cn": "左", "en-us": "left" },
-    "direction.right": { "zh-cn": "右", "en-us": "right" }
+    "direction.right": { "zh-cn": "右", "en-us": "right" },
+    "log.startup": {
+        "zh-cn": "启动:版本 {version} ,宠物 {pet} ,语言 {language} ,边界 {left} , {top} , {right} , {bottom} ",
+        "en-us": "Startup:version {version} , pet {pet} , language {language} , edges {left} , {top} , {right} , {bottom} "
+    },
+    "log.app.running": {
+        "zh-cn": "进入事件循环",
+        "en-us": "Entering the event loop"
+    },
+    "log.app.exit": {
+        "zh-cn": "退出,返回码 {code} ",
+        "en-us": "Exited with code {code} "
+    },
+    "log.app.crash": { "zh-cn": "未捕获异常", "en-us": "Uncaught exception" },
+    "log.plugin.not_found": {
+        "zh-cn": "没有找到插件 {id} ,已扫描 {count} 个 zip",
+        "en-us": "Plugin {id} not found after scanning {count} zips"
+    },
+    "log.plugin.source_failed": {
+        "zh-cn": "插件来源 {path} 打不开",
+        "en-us": "Plugin source {path} can not be opened"
+    },
+    "log.plugin.denied": {
+        "zh-cn": "插件 {id} 拒绝加载:允许列表 {allow} ,当前宠物 {pet} ",
+        "en-us": "Plugin {id} refused:allow list {allow} , current pet {pet} "
+    },
+    "log.plugin.version": {
+        "zh-cn": "插件 {id} 版本不兼容:引擎 {engine} ,插件支持 {supported} ",
+        "en-us": "Plugin {id} version mismatch:engine {engine} , supported {supported} "
+    },
+    "log.plugin.loaded": {
+        "zh-cn": "已加载插件 {id} ( {name} ,入口 {enter} )",
+        "en-us": "Plugin {id} loaded ( {name} , enter {enter} )"
+    },
+    "log.plugin.module_failed": {
+        "zh-cn": "插件 {id} 的子模块 {module} 执行失败",
+        "en-us": "Plugin {id} submodule {module} failed"
+    },
+    "log.plugin.enter_failed": {
+        "zh-cn": "插件 {id} 的入口 {enter} 执行失败",
+        "en-us": "Plugin {id} entry {enter} failed"
+    },
+    "log.plugin.inited": {
+        "zh-cn": "已初始化插件 {id} ,模块 {count} 个",
+        "en-us": "Plugin {id} initialized with {count} modules"
+    },
+    "log.plugin.destroy_failed": {
+        "zh-cn": "插件 {id} 的 destroy 执行失败",
+        "en-us": "Plugin {id} destroy failed"
+    },
+    "log.plugin.unloaded": {
+        "zh-cn": "已卸载插件 {id} ,清理模块 {count} 个",
+        "en-us": "Plugin {id} unloaded, {count} modules cleaned"
+    },
+    "log.plugin.reload_failed": {
+        "zh-cn": "重载插件 {id} 失败,停在 {step} ",
+        "en-us": "Plugin {id} reload failed at {step} "
+    },
+    "log.plugin.update_failed": {
+        "zh-cn": "插件 {id} 的 update 回调执行失败,已移除",
+        "en-us": "Plugin {id} update callback failed and was removed"
+    },
+    "log.plugin.menu_missing": {
+        "zh-cn": "插件 {id} 没有 menu_structure",
+        "en-us": "Plugin {id} has no menu_structure"
+    },
+    "log.window.plugin_failed": {
+        "zh-cn": "插件 {id} 加载或初始化失败",
+        "en-us": "Plugin {id} failed to load or init"
+    },
+    "log.window.icon_missing": {
+        "zh-cn": "找不到图标 {icon} ,也没有 default.gif",
+        "en-us": "Icon {icon} not found, and no default.gif"
+    },
+    "log.window.movie_missing": {
+        "zh-cn": "找不到动画 {movie} ",
+        "en-us": "Movie {movie} not found"
+    },
+    "log.window.warmup": {
+        "zh-cn": "菜单预热:polish {polish} ms,sizeHint {size} ms,grab {grab} ms",
+        "en-us": "Menu warm up:polish {polish} ms, sizeHint {size} ms, grab {grab} ms"
+    },
+    "log.window.menu_slow": {
+        "zh-cn": "菜单构建耗时 {ms} 毫秒,插件 {count} 个",
+        "en-us": "Menu built in {ms} ms with {count} plugins"
+    },
+    "log.window.drag_start": {
+        "zh-cn": "开始拖拽: {pos} ",
+        "en-us": "Drag started at {pos} "
+    },
+    "log.window.drag_end": {
+        "zh-cn": "结束拖拽: {pos} ",
+        "en-us": "Drag ended at {pos} "
+    },
+    "log.window.menu_failed": {
+        "zh-cn": "菜单显示失败",
+        "en-us": "Menu failed to show"
+    },
+    "log.window.crash": {
+        "zh-cn": "主循环异常,已停止定时器",
+        "en-us": "Main loop failed, timer stopped"
+    },
+    "log.physics.invalid": {
+        "zh-cn": "物理数值异常:position {position} ,motion {motion} ,已重置",
+        "en-us": "Invalid physics value:position {position} , motion {motion} , reset"
+    },
+    "log.menu.unknown": {
+        "zh-cn": "菜单结构里有无法识别的项: {item} ",
+        "en-us": "Unrecognized item in menu structure: {item} "
+    },
+    "log.translater.missing": {
+        "zh-cn": "缺少翻译 key: {key} ",
+        "en-us": "Missing translation key: {key} "
+    }
 }

@@ -1,100 +1,71 @@
 # Bundled Plugins
 
-Three plugins ship under `data/plugin/`, each with its source folder and a built zip side by side. The sample pet `Test` loads only `devtools`; the other two work but are not loaded by default.
+The repository ships a single plugin under `data/plugin/`: `Lib`, with its source folder and its built `Lib.zip` side by side. The sample pet `Test` lists `["lib"]` in `load_plugin`, so `Lib` is loaded at startup.
 
 | Folder | Id | Purpose |
 |---|---|---|
-| `CommandLine` | `command-line` | A console running one engine command per line, for live tuning |
-| `DevTools` | `devtools` | A plugin panel to load, unload, reload and inspect configs |
-| `Template` | `template` | A blank starting point with full annotations |
+| `Lib` | `lib` | The built-in library for plugin development: shared classes, menu templates and the `API` definition |
 
-## CommandLine: live tuning
+`Lib` adds nothing to the context menu and cannot be found there. Its job is to give plugin development a ready-made type base.
 
-Choosing "Command Line" opens a 300×300 window with a multi-line input on top and an "Execute" button below. One command per line, arguments separated by spaces; edit and press Execute again as often as needed.
-
-### Commands
-
-| Command | Effect |
-|---|---|
-| `pos x y` | Set the window position |
-| `motion x y` | Set the velocity |
-| `phy_sim 0/1` | Enable or disable physics |
-| `size w h` | Resize the window, animation and `pet`, and update `pet_size` |
-| `acc x y` | Set acceleration |
-| `ela top bottom left right` | Set the four elasticity values |
-| `fri top bottom left right` | Set the four friction values |
-| `reset` | Return to the default position, clear velocity, reset cursor state and re-enable physics |
-| `anim file.gif` | Switch animation through the asset lookup |
-| `movie path` | Play an animation file by path |
-| `frame n` | Jump to a frame |
-| `pause 0/1` | Pause or resume the animation |
-| `anim_switch 0/1` | Enable or disable idle/moving switching |
-| `hide 0/1` | Hide or show the window |
-| `state` | Print the full runtime state, including the whole pet config |
-| `log text` | Print text |
-| `wait ms` | Delay before the next line |
-
-Unknown command names are silently ignored and do not stop the remaining lines.
-
-### Placeholders
-
-Arguments may contain placeholders that are substituted before evaluation:
-
-| Placeholder | Value |
-|---|---|
-| `$pos` / `$pos.0` / `$pos.1` | Position / x / y |
-| `$motion` / `$motion.0` / `$motion.1` | Velocity / x / y |
-| `$phy_sim` | Physics switch |
-
-Substituted text is evaluated to the type the argument expects, falling back to `0`, `[]` or `False` on failure. The usual pattern is changing one axis only:
+## What is inside
 
 ```
-motion $motion.0 5
+data/plugin/Lib/
+├─ config.json     id "lib", allow_load ["*"]
+├─ enter.py        a single from .plugin import *
+├─ plugin.py       everything lives here
+└─ __init__.py     empty
 ```
 
-This keeps the current horizontal velocity and sets the vertical one to `5`. Together with `wait` you can script short sequences:
+The whole entry file is one import, which shows there is no menu and no init logic:
 
-```
-phy_sim 0
-size 96 96
-wait 200
-phy_sim 1
-state
+```python
+from .plugin import *
 ```
 
-## DevTools: plugin management
+The contents of `plugin.py` fall into three groups.
 
-Choosing "DevTools" opens a 720×440 window: a table of plugins on the left, config details on the right, and a log at the bottom.
+**Menus**: `Core.PluginMenuItemTemplate` is the base class for template items, with empty `init()`, `trigger()` and `destroy()`; its constructor appends `self` to the module-level `_menu_items`, and `destroy()` clears that list. `Core.Classes` next to it holds the declarative menu pieces: `ElementItem`, `ContainerItemHead`, `ContainerItem`, `MenuStructure` and `UpdateFuncItem`.
 
-| Column | Meaning |
-|---|---|
-| `Id` | Plugin id |
-| `Name` | Plugin name from `config.json` |
-| `Loaded` | `yes` when loaded (localized), otherwise blank |
+**Data**: the dataclasses `Setting`, `PetConfig`, `PluginConfig`, `PluginData`, `Variable` and `DirPath`. Their fields mirror the classes of the same name under the engine's `common/`, so annotating against them gives you completion.
 
-Available actions:
+**Type stubs**: `Core.PluginManager`, `Core.MainWindow` and `Core.Translater` carry signatures only, and the long `API` block is a list of attributes. None of them run; the engine injects the real objects.
 
-- **Load**: find the zip by id, register it with the engine, run the entry file, and append the id to the pet's `load_plugin`.
-- **Unload**: drop the engine record, clear that plugin's modules from `sys.modules`, and remove the id from `load_plugin`.
-- **Reload**: unload then re-read and re-run the entry file; use it to verify a rebuilt zip.
-- **Refresh**: rescan loaded plugins and zips on disk.
-- **All plugins**: with this checked, Load / Unload / Reload apply to every plugin except DevTools itself.
-- **Double-click a row**: shows that plugin's `config.json` in the detail pane.
+## Why it is a plugin
 
-It refuses to operate on itself, so the panel cannot uninstall itself. Candidates come from loaded plugins plus zips in `data/plugin/`, so an unloaded plugin can still be loaded from here.
+When the engine injects `api`, the entry file relies on `from .plugin import *` to bring in `Core`, `API`, `api` and friends, so every runnable plugin must carry its own `plugin.py`. `Lib` is the canonical copy. Packaged as a zip it also gets a stable `id`, a version range and a load rule:
 
-## Template: copy and go
+```json
+{
+    "id": "lib",
+    "version": ["re-0.0", "pre-0.0.1"],
+    "allow_load": ["*"]
+}
+```
 
-`Template` is a minimal working plugin: a single `HelloWorld` template item that pulls its text through the translator and prints to standard output. It also carries an annotated `plugin.py` stub so the editor completes `api`, `Core` and the rest.
+`allow_load` is `["*"]`, so any pet may load it, and `version` lists both `re-0.0` and `pre-0.0.1` to stay compatible with pets written against the older number.
 
-Steps:
+## Using it for a new plugin
 
-1. Copy the `Template` folder and rename it.
-2. Update `config.json`: `id`, `name`, `description`, `author`, `version`.
-3. Rewrite the menu items and behavior in `enter.py`, adding a `language.json` if needed.
-4. Run `python package.py` from `.src` to rebuild the zips, then add the new id to the pet's `load_plugin`.
+1. Copy `data/plugin/Lib/plugin.py` into your own plugin folder.
+2. Keep `from .plugin import *` in your `enter.py`; it now imports your copy.
+3. Delete what you do not use, keeping only the `Core` members and `api` fields you need.
 
-The engine reads only zips, so a source folder without an archive is never loaded; packaging rules are in [Plugins](plugins.md).
+The engine never imports `lib` on behalf of another plugin. Once loaded, its module name is `plugin_lib` and it stays in `sys.modules`, so a plugin could in theory `import plugin_lib` to share it, but no shipped plugin does: copying is independent of load order and survives `lib` being unloaded.
+
+## Repack after editing
+
+`Lib` is a plugin like any other, and the engine reads only zips:
+
+```bash
+cd .src
+python package.py
+```
+
+`package.py` deletes every zip under `data/plugin/` first, then repacks each folder not starting with `_` into a zip of the same name, `Lib` included.
+
+The stub now matches the engine: `DirPath.log`, `PluginManager.run_update()`, `Translater.missing_keys` and `Translater.text()` are all there, and `Variable.position`, `Variable.motion` plus `UpdateFuncItem.last_time` are declared as floats, so annotating against the stub no longer trips the editor.
 
 ## Next steps
 

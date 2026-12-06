@@ -6,12 +6,9 @@ from dataclasses import dataclass
 
 @dataclass
 class DirPath:
-    Plugin = typing.List[str]
-
     @dataclass
     class Pet:
-        Plugin = typing.List[str]
-        plugin: Plugin
+        plugin: typing.List[str]
 
         @dataclass
         class Resource:
@@ -29,8 +26,9 @@ class DirPath:
 
         image: Image
 
+    log: str
     pet: Pet
-    plugin: Plugin
+    plugin: typing.List[str]
     resource: Resource
     language: str
     setting: str

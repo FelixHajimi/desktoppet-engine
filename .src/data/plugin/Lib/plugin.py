@@ -5,14 +5,6 @@ from dataclasses import dataclass
 
 from qtpy import QtCore, QtGui, QtWidgets
 
-VERSION = "pre-0.0.1"
-
-
-def destroy():
-    """
-    It is usually used to close the plugin and destroy the plugin's properties and methods
-    """
-
 
 class Core:
     """
@@ -24,6 +16,9 @@ class Core:
         Base class for creating menu items
         """
 
+        def __init__(self):
+            _menu_items.append(self)
+
         def init(self):
             """
             Execute "init" when the context menu is showed
@@ -34,35 +29,15 @@ class Core:
             Execute "trigger" when the menu item is clicked
             """
 
+        def destroy(self):
+            """
+            Execute "destroy" when destroy the plugin
+            """
+
     @dataclass
-    class Classes:
-        """
-        Some declarative menu items
-        """
-
-        @dataclass
-        class ElementItem:
-            """
-            Function menu items
-            """
-
-            type: str
-            label: str = ""
-            callback: typing.Callable = lambda: None
-
-        @dataclass
-        class ContainerItemHead:
-            """
-            Container menu item head
-            """
-
-            type: str
-            label: str
-
-        ContainerItem = typing.List[
-            typing.Union[ContainerItemHead, "ContainerItem", ElementItem]
-        ]
-        MenuStructure = typing.List[typing.Union[ContainerItem, ElementItem]]
+    class Setting:
+        load_pet: str
+        language: str
 
     @dataclass
     class PetConfig:
@@ -107,19 +82,6 @@ class Core:
         zip_file: zipfile.ZipFile
         modules: typing.List[str]
 
-    @dataclass
-    class Variable:
-        """
-        Properties used during program execution
-        """
-
-        press_pos: QtCore.QPoint
-        position: typing.List[int]
-        motion: typing.List[int]
-        physical_sim: bool
-        anim_switch: bool
-        last_pos: QtCore.QPoint
-
     class Translater:
         """
         Read one language.json inside the plugin zip, fall back to en-us
@@ -127,6 +89,7 @@ class Core:
 
         map: typing.Dict[str, typing.Dict[str, typing.Any]]
         language: str
+        missing_keys: typing.Set[str]
 
         def __init__(
             self, map: typing.Dict[str, typing.Dict[str, typing.Any]], language: str
@@ -134,6 +97,87 @@ class Core:
         def exec(
             self, key: str, fallback: str = ""
         ) -> typing.Union[str, typing.Any]: ...
+        def text(self, key: str, fallback: str = "", **kwargs: typing.Any) -> str: ...
+
+    @dataclass
+    class Variable:
+        """
+        Properties used during program execution
+        """
+
+        press_pos: QtCore.QPoint
+        position: typing.List[float]
+        motion: typing.List[float]
+        physical_sim: bool
+        anim_switch: bool
+        last_pos: QtCore.QPoint
+
+    @dataclass
+    class Classes:
+        """
+        Some declarative menu items
+        """
+
+        @dataclass
+        class ElementItem:
+            """
+            Function menu items
+            """
+
+            type: str
+            label: str = ""
+            callback: typing.Callable = lambda: None
+
+        @dataclass
+        class ContainerItemHead:
+            """
+            Container menu item head
+            """
+
+            type: str
+            label: str
+
+        ContainerItem = typing.List[
+            typing.Union[ContainerItemHead, "ContainerItem", ElementItem]
+        ]
+        MenuStructure = typing.List[typing.Union[ContainerItem, ElementItem]]
+
+        @dataclass
+        class UpdateFuncItem:
+            func: typing.Callable
+            delay: int
+            last_time: float
+
+    @dataclass
+    class DirPath:
+        @dataclass
+        class Pet:
+            plugin: typing.List[str]
+
+            @dataclass
+            class Resource:
+                image: typing.Dict[str, str]
+
+            resource: Resource
+            config: str
+
+        @dataclass
+        class Resource:
+            @dataclass
+            class Image:
+                icon: typing.Dict[str, str]
+                movie: typing.Dict[str, str]
+
+            image: Image
+
+        log: str
+        pet: Pet
+        plugin: typing.List[str]
+        resource: Resource
+        language: str
+        setting: str
+
+    DirStructure = typing.Dict[str, typing.Union["DirStructure", str]]
 
     class PluginManager:
         """
@@ -174,6 +218,11 @@ class Core:
             Initialization the plugin
             """
 
+        def run_update(self):
+            """
+            Run the update callbacks registered by every plugin, delay is in milliseconds
+            """
+
         def join_menu_structure(
             self, id: str, menu_structure: "Core.Classes.MenuStructure"
         ):
@@ -192,7 +241,6 @@ class Core:
             then play it from the first frame
             """
 
-        plugin_manager: "Core.PluginManager"
         pet: QtWidgets.QLabel
         movie: QtGui.QMovie
         main_timer: QtCore.QTimer
@@ -203,20 +251,44 @@ class API:
     API object injected into every plugin, the only gateway between a plugin and the engine
     """
 
+    # Need to set
     menu_structure: Core.Classes.MenuStructure
-    plugin_id: str
-    classes: Core.Classes
-    v: Core.Variable
-    main_window: Core.MainWindow
-    translater: typing.Callable[[], typing.Optional[Core.Translater]]
 
+    # Can change
+    v: Core.Variable
+    plugin_manager: Core.PluginManager
+    update_func: typing.List[Core.Classes.UpdateFuncItem]
+
+    # Just value
+    plugin_id: str
+    pet_config: Core.PetConfig
+    setting: Core.Setting
+    dir_path: Core.DirPath
+    data_dir: str
     left_edge: int
     right_edge: int
     top_edge: int
     bottom_edge: int
 
-    def __init__(self, plugin_id: str): ...
+    # Callable
+    translater: typing.Optional[Core.Translater]
+
+    # Classes
+    classes: Core.Classes
+    main_window: Core.MainWindow
 
 
-# Shared API instance, set by the engine before the plugin entry file is executed
 api: API
+
+
+def destroy():
+    """
+    It is usually used to close the plugin and destroy the plugin's properties and methods
+    """
+    for item in _menu_items:
+        item.destroy()
+    _menu_items.clear()
+
+
+# Commonly used when destroying
+_menu_items: typing.List["Core.PluginMenuItemTemplate"] = []

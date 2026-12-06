@@ -56,7 +56,7 @@ Check in order:
 
 ### I edited the plugin but nothing changed
 
-Plugins are read from the zip, so editing the source folder does nothing. Repack over the same zip and restart, or use Reload in [DevTools](bundled-plugins.md).
+Plugins are read from the zip, so editing the source folder does nothing. Repack over the same zip and restart, or call `api.plugin_manager.reload(id)` to make the engine run its unload and load steps again.
 
 A common mistake is packaging an extra directory level, which puts `config.json` outside the zip root where the engine cannot see it.
 
@@ -66,11 +66,17 @@ A common mistake is packaging an extra directory level, which puts `config.json`
 
 ### `print` output is invisible
 
-Standard output only exists when the program is launched from a terminal with `python run.py`. Double-clicking or running a packaged executable has no console. For debugging use the `log` and `state` commands from the [Command Line](bundled-plugins.md), which also print to standard output — visible in the same terminal.
+Standard output only exists when the program is launched from a terminal with `python run.py`. Double-clicking or running a packaged executable has no console. Switch debugging to `logging`: the engine has already configured its handlers, so records land under `data/log/`, see Logging in [Getting Started](getting-started.md).
 
-### `api.translater()` returns `None`
+### Where do I look when something breaks
 
-The plugin zip has no `language.json`. Add the file, or check the return value before use; calling `exec` on `None` raises.
+Start with `data/log/last.log`, the full record of the current run. If the program died during startup and `last.log` is empty, read the hourly `YYYY-MM-DD-HH.log` next to it, which keeps `WARNING` and above.
+
+A `Missing translation key` line means some text key never made it into `language.json`; each key is reported once.
+
+### `api.translater` is `None`
+
+The plugin zip has no `language.json`. Add the file, or check for `None` before use; calling `exec` on it raises.
 
 ### Do plugins affect each other?
 

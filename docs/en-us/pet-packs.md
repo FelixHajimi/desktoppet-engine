@@ -27,7 +27,7 @@ The folder name is free-form; the engine identifies pets by the `id` inside `con
     "icon": "",
     "version": ["pre-0.0.1"],
     "pet_size": [128, 128],
-    "load_plugin": ["devtools"],
+    "load_plugin": ["lib"],
     "acceleration": [0, 1],
     "elasticity": {
         "left": 15,

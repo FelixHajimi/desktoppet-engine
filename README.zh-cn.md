@@ -25,6 +25,7 @@
 - **物理参数可调**：加速度、四边弹性、四边摩擦
 - **zip 插件系统**：插件是 Python 包，直接从 zip 读进内存运行，不落盘解压
 - **声明式菜单**：插件用一个列表结构就能发布自己的全部菜单
+- **运行日志**：`data/log/` 下每次运行一份完整记录，另有按小时分片的告警与错误日志
 
 ---
 
@@ -62,6 +63,7 @@ python run.py
 └─ data/
    ├─ setting.json     启动配置
    ├─ language.json    引擎界面文案
+   ├─ log/             运行日志
    ├─ pets/[桌宠]/     config.json + resource/image
    ├─ plugin/          全局插件，.zip 形式
    └─ resource/image/  兜底素材：icon/ 与 movie/

@@ -1,7 +1,10 @@
+import logging
 import typing
 from dataclasses import dataclass
 
 from qtpy import QtGui, QtWidgets
+
+from .state import state
 
 
 @dataclass
@@ -22,6 +25,7 @@ ContainerItem = typing.List[
 ]
 MenuStructure = typing.List[typing.Union[ContainerItem, ElementItem]]
 
+
 def menu_generate(master: QtWidgets.QMenu, structure: MenuStructure):
     for item in structure:
         if isinstance(item, ContainerItemHead):
@@ -39,7 +43,22 @@ def menu_generate(master: QtWidgets.QMenu, structure: MenuStructure):
             elif item.type == "#":
                 new_action = QtGui.QAction(item.label, master)
                 new_action.triggered.connect(item.callback.trigger)
-                item.callback.init()
                 master.addAction(new_action)
             elif item.type == "-":
                 master.addSeparator()
+            else:
+                logging.getLogger(__name__).warning(
+                    state.translater.text(
+                        "log.menu.unknown",
+                        "Unrecognized item in menu structure: {item}",
+                        item=item.type,
+                    )
+                )
+        else:
+            logging.getLogger(__name__).warning(
+                state.translater.text(
+                    "log.menu.unknown",
+                    "Unrecognized item in menu structure: {item}",
+                    item=item,
+                )
+            )
