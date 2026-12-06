@@ -62,7 +62,7 @@ When `load_pet` matches nothing, the engine builds a non-existent directory name
 
 ## Logging
 
-Logs are written under `data/log/`. Two handlers are configured at startup, both at `DEBUG` level:
+Logs are written under `data/log/`. The root logger is set to `DEBUG` at startup and gets two handlers, each with its own floor:
 
 | File | Content |
 |---|---|
