@@ -6,5 +6,4 @@ _*
 
 # Python
 __pycache__
-pyproject.toml
 !__init__.py
