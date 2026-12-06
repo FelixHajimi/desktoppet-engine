@@ -69,8 +69,8 @@ Note that a `#` item's menu text comes from the `label` given to `ElementItem`; 
 | Field | Description |
 |---|---|
 | `press_pos` | Cursor position inside the window when the button went down, used as the drag offset |
-| `position` | `[x, y]` of the window's top-left corner |
-| `motion` | `[x, y]` velocity per frame; the physics loop reads and writes it |
+| `position` | `[x, y]` of the window's top-left corner, as floats; the physics loop accumulates velocity into it every frame |
+| `motion` | `[x, y]` velocity per frame, as floats; the physics loop reads and writes it, rounded to three decimals |
 | `physical_sim` | Whether physics runs. `False` while dragging, `True` again after release |
 | `anim_switch` | Whether idle/moving animation switching is enabled |
 | `last_pos` | Previous frame's global cursor position, used to derive drag velocity |

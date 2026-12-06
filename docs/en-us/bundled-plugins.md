@@ -65,7 +65,7 @@ python package.py
 
 `package.py` deletes every zip under `data/plugin/` first, then repacks each folder not starting with `_` into a zip of the same name, `Lib` included.
 
-One known gap: `DirPath` in `Lib/plugin.py` has no `log` field, while the engine's `DirPath` already does. `api.dir_path.log` will be flagged by the editor against the stub, yet works at runtime.
+The stub now matches the engine: `DirPath.log`, `PluginManager.run_update()`, `Translater.missing_keys` and `Translater.text()` are all there, and `Variable.position`, `Variable.motion` plus `UpdateFuncItem.last_time` are declared as floats, so annotating against the stub no longer trips the editor.
 
 ## Next steps
 

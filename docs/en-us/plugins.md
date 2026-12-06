@@ -94,7 +94,7 @@ Where the files land and at which level is covered under Logging in [Getting Sta
 
 The engine runs two steps per id:
 
-1. **`load(id)`**: walks the zips under `data/plugin/`, reads each `config.json` and compares `id`; on a hit it then checks `allow_load` (the current pet id) and `version` (engine `VERSION`), and only keeps the zip handle when all three match. Any mismatch returns `False`.
+1. **`load(id)`**: walks the zips under `data/plugin/`, reads each `config.json` and compares `id`; on a hit it then checks `allow_load` (the current pet id) and `version` (engine `VERSION`), and only keeps the zip handle when all three match. Any mismatch returns `False`. A zip that cannot be opened — not an archive, or not readable — is logged as a `log.plugin.source_failed` warning and skipped, so the scan continues.
 2. **`init(id)`**: creates a module package named `plugin_[id]` and registers it in `sys.modules`; loads every `.py` in the zip root except the entry file and `__init__.py` as a submodule; builds the `api` object; finally executes the entry file. Every registered name is recorded in `PluginData.modules`.
 
 At startup `Window` runs both steps for every id in `pet_config.load_plugin`. Manual loading must also do both: `api.plugin_manager.load(id)` followed by `init(id)`.
@@ -102,6 +102,8 @@ At startup `Window` runs both steps for every id in `pet_config.load_plugin`. Ma
 `unload(id)` calls the plugin module's `destroy()` when it exists, closes the zip handle, drops every module listed in `PluginData.modules` from `sys.modules`, and finally removes the engine's record. `reload(id)` runs `unload`, `load` and `init` in order and returns `False` as soon as one fails, so a half-assembled plugin is never left behind.
 
 `load` searches only `data/plugin/`. The zips under a pet's own `plugin/` are scanned into `DirPath.pet.plugin`, but `load` never reads that list, so a plugin placed there is not loaded.
+
+`run_update()` is called once per frame by the main loop: it walks every initialized plugin, compares each `UpdateFuncItem` in `api.update_func` against its `delay` in milliseconds, runs `func()` when due and moves `last_time` to now. A callback that raises is dropped from the list and logged as `log.plugin.update_failed`, while the remaining callbacks keep running.
 
 ## Precedence
 
