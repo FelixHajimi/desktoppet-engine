@@ -1,3 +1,5 @@
+[← Back to the index](index.md)
+
 # Pet Packs
 
 A pet is a folder under `data/pets/` containing a `config.json` and an image directory. No code is involved.
@@ -8,7 +10,7 @@ A pet is a folder under `data/pets/` containing a `config.json` and an image dir
 data/pets/Test/
 ├─ config.json          required
 ├─ resource/image/      required: idle.gif, moving.gif, icon.gif
-└─ plugin/              optional: pet-scoped plugin zips (created by the engine, not loaded in the current version)
+└─ plugin/              optional: pet-scoped plugin zips (scanned before data/plugin/, same id wins)
 ```
 
 The folder name is free-form; the engine identifies pets by the `id` inside `config.json`.
@@ -25,34 +27,38 @@ The folder name is free-form; the engine identifies pets by the `id` inside `con
     },
     "author": "FelixHajimi",
     "icon": "",
-    "version": ["pre-0.0.1"],
+    "version": ["pre-0.0"],
     "pet_size": [128, 128],
-    "load_plugin": ["lib"],
+    "load_plugin": ["pet-tools"],
     "acceleration": [0, 1],
     "elasticity": {
         "left": 15,
         "right": 15,
+        "top": 0,
         "bottom": 10
     },
     "friction": {
+        "left": 0,
+        "right": 0,
+        "top": 0,
         "bottom": 5
     }
 }
 ```
 
-| Key | Type | Description | Recommended |
-|---|---|---|---|
-| `id` | string | Unique id referenced by `load_pet` in `setting.json` | - |
-| `name` | string | Display name, also the window title | - |
-| `description` | `{language: text}` | Text for the About dialog; one language is enough | - |
-| `author` | string | Shown in the About dialog | - |
-| `icon` | string | File name used as the window icon; an empty string means the global default | - |
-| `version` | `[version, ...]` | Engine versions this pack supports. Must contain the engine's `VERSION` (`pre-0.0.1`), otherwise startup exits immediately | `["pre-0.0.1"]` |
-| `pet_size` | `[w, h]` | Window size and animation scale, in pixels | `[128, 128]` |
-| `load_plugin` | `[id, ...]` | Plugin ids loaded at startup | `[]` |
-| `acceleration` | `[x, y]` | Added to velocity every frame; positive `y` is downward | `[0, 0.8~2]` |
-| `elasticity` | `{edge: percent}` | Percentage of velocity kept when hitting that edge | `bottom=10`, `left/right=15` |
-| `friction` | `{edge: pixels}` | Velocity removed per frame while touching that edge | `bottom=5`, others `0` |
+| Key            | Type               | Description                                                                                                                | Recommended                  |
+| -------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `id`           | string             | Unique id referenced by `load_pet` in `setting.json`                                                                       | -                            |
+| `name`         | string             | Display name, also the window title                                                                                        | -                            |
+| `description`  | `{language: text}` | Text for the About dialog; one language is enough                                                                          | -                            |
+| `author`       | string             | Shown in the About dialog                                                                                                  | -                            |
+| `icon`         | string             | File name used as the window icon; an empty string means the global default                                                | -                            |
+| `version`      | `[version, ...]`   | Engine versions this pack supports. Must contain the engine's `VERSION` (`pre-0.0`), otherwise startup exits immediately | `["pre-0.0"]`              |
+| `pet_size`     | `[w, h]`           | Window size and animation scale, in pixels                                                                                 | `[128, 128]`                 |
+| `load_plugin`  | `[id, ...]`        | Plugin ids loaded at startup                                                                                               | `[]`                         |
+| `acceleration` | `[x, y]`           | Added to velocity every frame; positive `y` is downward                                                                    | `[0, 0.8~2]`                 |
+| `elasticity`   | `{edge: percent}`  | Percentage of velocity kept when hitting that edge                                                                         | `bottom=10`, `left/right=15` |
+| `friction`     | `{edge: pixels}`   | Velocity removed per frame while touching that edge                                                                        | `bottom=5`, others `0`       |
 
 Only list the edges you care about in `elasticity` and `friction`; missing edges are filled with `0` at the start of every frame. `version` is checked once at startup: if the engine's `VERSION` is not listed, the process exits without a message, so old packs need the new version added after an engine upgrade. All other keys have no defaults, and a missing one aborts construction of the config object, see the [FAQ](faq.md).
 
@@ -67,9 +73,9 @@ The engine requests assets by file name, so a pet only ships the files it wants 
 
 Two file names are requested by the engine itself:
 
-| File name | Purpose |
-|---|---|
-| `idle.gif` | Played while velocity is zero |
+| File name    | Purpose                           |
+| ------------ | --------------------------------- |
+| `idle.gif`   | Played while velocity is zero     |
 | `moving.gif` | Played while velocity is not zero |
 
 The icon is whatever `config.json` puts in `icon`; when empty the global `icon/default.gif` is used.

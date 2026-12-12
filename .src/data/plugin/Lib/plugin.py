@@ -87,17 +87,26 @@ class Core:
         Read one language.json inside the plugin zip, fall back to en-us
         """
 
-        map: typing.Dict[str, typing.Dict[str, typing.Any]]
+        text_map: typing.Dict[str, typing.Dict[str, typing.Any]]
         language: str
         missing_keys: typing.Set[str]
 
         def __init__(
-            self, map: typing.Dict[str, typing.Dict[str, typing.Any]], language: str
+            self,
+            text_map: typing.Dict[str, typing.Dict[str, typing.Any]],
+            language: str,
         ): ...
-        def exec(
-            self, key: str, fallback: str = ""
-        ) -> typing.Union[str, typing.Any]: ...
-        def text(self, key: str, fallback: str = "", **kwargs: typing.Any) -> str: ...
+        def find_from_item(
+            self, item: typing.Dict[str, str], fallback: typing.Any = ""
+        ) -> typing.Any: ...
+        def find_from_map(self, key: str, fallback: typing.Any = "") -> typing.Any: ...
+        def get_text(
+            self, key: str, fallback: str = "", **kwargs: typing.Any
+        ) -> str: ...
+
+        ffi = find_from_item
+        ffm = find_from_map
+        gt = get_text
 
     @dataclass
     class Variable:
@@ -124,7 +133,7 @@ class Core:
             Function menu items
             """
 
-            type: str
+            kind: str
             label: str = ""
             callback: typing.Callable = lambda: None
 
@@ -134,7 +143,7 @@ class Core:
             Container menu item head
             """
 
-            type: str
+            kind: str
             label: str
 
         ContainerItem = typing.List[
@@ -149,31 +158,26 @@ class Core:
             last_time: float
 
     @dataclass
+    class Image:
+        icon: typing.Dict[str, str]
+        movie: typing.Dict[str, str]
+
+    @dataclass
+    class Resource:
+        image: typing.Tuple[str, "Core.Image"]
+
+    @dataclass
+    class Pet:
+        plugin: typing.Tuple[str, typing.List[str]]
+        resource: typing.Tuple[str, "Core.Resource"]
+        config: str
+
+    @dataclass
     class DirPath:
-        @dataclass
-        class Pet:
-            plugin: typing.List[str]
-
-            @dataclass
-            class Resource:
-                image: typing.Dict[str, str]
-
-            resource: Resource
-            config: str
-
-        @dataclass
-        class Resource:
-            @dataclass
-            class Image:
-                icon: typing.Dict[str, str]
-                movie: typing.Dict[str, str]
-
-            image: Image
-
         log: str
-        pet: Pet
-        plugin: typing.List[str]
-        resource: Resource
+        pet: typing.Tuple[str, "Core.Pet"]
+        plugin: typing.Tuple[str, typing.List[str]]
+        resource: "Core.Resource"
         language: str
         setting: str
 
@@ -188,32 +192,32 @@ class Core:
             str, typing.Tuple[typing.Optional[types.ModuleType], "Core.PluginData"]
         ]
 
-        def load(self, id: str) -> bool:
+        def load(self, plugin_id: str) -> bool:
             """
-            Load plugin by id, only when allow_load matches the pet and version is supported
-            """
-
-        def unload(self, id: str) -> bool:
-            """
-            Unload plugin by id, destroy the module then close its zip
+            Load a plugin by its id, only when allow_load matches the pet and version is supported
             """
 
-        def reload(self, id: str) -> bool:
+        def unload(self, plugin_id: str) -> bool:
             """
-            Unload, load and init the plugin by id
+            Unload a plugin by its id, destroy the module then close its zip
+            """
+
+        def reload(self, plugin_id: str) -> bool:
+            """
+            Unload, load and init the plugin by its id
             """
 
         def get_plugin(
-            self, id: str, default: typing.Any = None
+            self, plugin_id: str, default: typing.Any = None
         ) -> typing.Union[
             typing.Tuple[typing.Optional[types.ModuleType], "Core.PluginData"],
             typing.Any,
         ]:
             """
-            Get the (module, data) pair by id, use default if id is not exist
+            Get the (module, data) pair by id, use default if the plugin is missing
             """
 
-        def init(self, id: str) -> bool:
+        def init(self, plugin_id: str, key: typing.Union[str, None] = None) -> bool:
             """
             Initialization the plugin
             """
@@ -224,7 +228,7 @@ class Core:
             """
 
         def join_menu_structure(
-            self, id: str, menu_structure: "Core.Classes.MenuStructure"
+            self, plugin_id: str, menu_structure: "Core.Classes.MenuStructure"
         ):
             """
             Put the plugin menu into the programe menu
@@ -235,9 +239,9 @@ class Core:
         Program main window
         """
 
-        def load_movie(self, id: str):
+        def load_movie(self, movie_name: str):
             """
-            Switch the current animation by id, only reload when the file name changed,
+            Switch the current animation by file name, only reload when the name changed,
             then play it from the first frame
             """
 
@@ -271,11 +275,16 @@ class API:
     bottom_edge: int
 
     # Callable
-    translater: typing.Optional[Core.Translater]
+    translater: Core.Translater
 
     # Classes
     classes: Core.Classes
     main_window: Core.MainWindow
+
+    def import_from(
+        self, plugin_id: str, key: str, namespace: typing.Dict[str, typing.Any]
+    ) -> bool: ...
+    def restart(self): ...
 
 
 api: API
@@ -288,6 +297,8 @@ def destroy():
     for item in _menu_items:
         item.destroy()
     _menu_items.clear()
+    for widget in QtWidgets.QApplication.topLevelWidgets():
+        widget.close()
 
 
 # Commonly used when destroying

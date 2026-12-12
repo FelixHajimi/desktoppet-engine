@@ -14,7 +14,8 @@ if "desktoppet" not in sys.modules:
     package.__path__ = [ROOT]
     package.__package__ = "desktoppet"
     sys.modules["desktoppet"] = package
-from desktoppet.common.dir import DirPath
+from desktoppet.api import UpdateFuncItem
+from desktoppet.common.dir import DirPath, Image, Pet, Resource
 from desktoppet.common.modules import (
     VERSION,
     PetConfig,
@@ -24,7 +25,7 @@ from desktoppet.common.modules import (
 )
 from desktoppet.common.state import state
 from desktoppet.physics import step
-from desktoppet.plugin_manager import PluginManager, UpdateFuncItem
+from desktoppet.plugin_manager import PluginManager
 
 LIB_ZIP = os.path.join(ROOT, "data", "plugin", "Lib.zip")
 
@@ -63,13 +64,16 @@ def setup_state(pet_root: str):
     state.pet_config = make_pet_config()
     state.dir_path = DirPath(
         log="",
-        pet=DirPath.Pet(
-            plugin=[],
-            resource=DirPath.Pet.Resource(image={}),
-            config=os.path.join(pet_root, "config.json"),
+        pet=(
+            "",
+            Pet(
+                plugin=("", []),
+                resource=("", Resource(image=("", Image(icon={}, movie={})))),
+                config=os.path.join(pet_root, "config.json"),
+            ),
         ),
-        plugin=[LIB_ZIP],
-        resource=DirPath.Resource(image=DirPath.Resource.Image(icon={}, movie={})),
+        plugin=(os.path.dirname(LIB_ZIP), [LIB_ZIP]),
+        resource=("", Resource(image=("", Image(icon={}, movie={})))),
         language="",
         setting="",
     )
@@ -119,21 +123,21 @@ class PhysicsTest(unittest.TestCase):
 class TranslaterTest(unittest.TestCase):
     def test_missing_key_returns_fallback(self):
         translater = Translater({}, "zh-cn")
-        self.assertEqual(translater.text("no.such.key", "fallback"), "fallback")
+        self.assertEqual(translater.gt("no.such.key", "fallback"), "fallback")
         self.assertIn("no.such.key", translater.missing_keys)
 
     def test_missing_language_falls_back_to_en_us(self):
         translater = Translater({"k": {"en-us": "Hello"}}, "zh-cn")
-        self.assertEqual(translater.text("k", "fallback"), "Hello")
+        self.assertEqual(translater.gt("k", "fallback"), "Hello")
 
     def test_placeholders_are_filled(self):
         translater = Translater({"k": {"zh-cn": "加载 {id}"}}, "zh-cn")
-        self.assertEqual(translater.text("k", "", id="lib"), "加载 lib")
+        self.assertEqual(translater.gt("k", "", id="lib"), "加载 lib")
 
     def test_missing_key_is_recorded_once(self):
         translater = Translater({}, "zh-cn")
-        translater.exec("dup.key", "a")
-        translater.exec("dup.key", "a")
+        translater.gt("dup.key", "a")
+        translater.gt("dup.key", "a")
         self.assertEqual(len([k for k in translater.missing_keys if k == "dup.key"]), 1)
 
 
@@ -146,11 +150,11 @@ class PluginManagerTest(unittest.TestCase):
         self.window.plugin_manager = self.manager
 
     def tearDown(self):
-        for id, plugin in list(self.manager.plugins.items()):
+        for plugin_id, plugin in list(self.manager.plugins.items()):
             if plugin[1] is None:
-                self.manager.plugins.pop(id, None)
+                self.manager.plugins.pop(plugin_id, None)
                 continue
-            self.manager.unload(id)
+            self.manager.unload(plugin_id)
         self.temp_dir.cleanup()
 
     def test_unload_cleans_sys_modules(self):
@@ -173,7 +177,7 @@ class PluginManagerTest(unittest.TestCase):
             self.assertIsNotNone(plugin)
             self.assertIsNotNone(plugin[0])
             self.assertIn("plugin_lib", sys.modules)
-            self.assertEqual(plugin[1].modules, ["plugin_lib", "plugin_lib.plugin"])
+            self.assertEqual(plugin[1].modules, ["plugin_lib"])
 
     def test_unload_without_plugin_returns_false(self):
         self.assertFalse(self.manager.unload("no.such.plugin"))

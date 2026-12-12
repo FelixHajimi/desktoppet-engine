@@ -73,7 +73,7 @@ python run.py
 
 ## 文档
 
-详细说明在 [`docs/zh-cn/`](docs/zh-cn/README.md)：开始使用、制作桌宠、插件开发、插件 API、内置插件、多语言与常见问题。
+详细说明在 [`docs/zh-cn/`](docs/zh-cn/目录.md)：开始使用、制作桌宠、插件开发、插件 API、内置插件、多语言与常见问题。
 
 ---
 

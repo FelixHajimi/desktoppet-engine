@@ -1,3 +1,5 @@
+[← Back to the index](index.md)
+
 # FAQ
 
 ## Startup
@@ -14,7 +16,7 @@ The pet `config.json` is missing a field. `id`, `name`, `description`, `author`,
 
 ### Changing `setting.json` has no effect
 
-Launch settings are read once at startup; restart the program after editing.
+Launch settings are read once at startup. The PetTools settings page writes them and offers Restart, which calls `api.restart()`; if you edit the file by hand, run the program again.
 
 ## Display and animation
 
@@ -52,7 +54,8 @@ Check in order:
 2. Does `config.json` inside the plugin's zip carry exactly the same `id`?
 3. Has the plugin been zipped? The engine reads only zips; a source folder alone is never loaded.
 4. Does the entry file assign `api.menu_structure`? Without an assignment there is no menu.
-5. With a typo or duplicate id, only the first match loads; see [Plugins](plugins.md).
+5. Does `config.json` name the entry as a **module without `.py`** (`"enter": "enter"`)? Writing `enter.py` makes the engine look for `enter.py.py`, and `init()` returns `False`.
+6. With a typo or duplicate id, only the first match loads; see [Plugins](plugins.md).
 
 ### I edited the plugin but nothing changed
 
@@ -62,7 +65,14 @@ A common mistake is packaging an extra directory level, which puts `config.json`
 
 ### `from .plugin import *` fails in the entry file
 
-`plugin.py` must sit in the zip root next to the entry file. Also note the engine loads only `.py` files in the zip **root**; modules in subdirectories are never loaded and cannot be imported.
+The engine no longer registers `plugin.py` as a submodule, so this line raises `ModuleNotFoundError` at runtime. Fetch it explicitly instead:
+
+```python
+if not api.import_from("lib", "plugin", globals()):
+    raise RuntimeError("Lib is not available")
+```
+
+Keep `from .plugin import *` under `if typing.TYPE_CHECKING:` for editor completion only. `import_from` reads only `<key>.py` in the zip **root**; files in subdirectories are unreachable.
 
 ### `print` output is invisible
 
@@ -74,9 +84,9 @@ Start with `data/log/last.log`, the full record of the current run. If the progr
 
 A `Missing translation key` line means some text key never made it into `language.json`; each key is reported once.
 
-### `api.translater` is `None`
+### `api.translater` returns my fallback instead of a translation
 
-The plugin zip has no `language.json`. Add the file, or check for `None` before use; calling `exec` on it raises.
+The plugin zip has no `language.json`, so the translator is backed by an empty map: every `gt` / `ffm` lookup falls through to the `fallback` you pass and the missing key is logged once. Ship the file to get real strings.
 
 ### Do plugins affect each other?
 
@@ -94,7 +104,7 @@ The engine uses only the **primary screen's available geometry** (`availableGeom
 
 ### The app exits immediately without any window
 
-The pet's `version` list does not contain the engine version. On reading the pack config the engine checks its own `VERSION` (`pre-0.0.1`) and calls `sys.exit()` without a message when it is missing. Add the version and start again, see [Pet Packs](pet-packs.md).
+The pet's `version` list does not contain the engine version. On reading the pack config the engine checks its own `VERSION` (`pre-0.0`) and calls `sys.exit()` without a message when it is missing. Add the version and start again, see [Pet Packs](pet-packs.md).
 
 ### Where is the packaging helper
 

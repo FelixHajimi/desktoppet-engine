@@ -1,3 +1,5 @@
+[← Back to the index](index.md)
+
 # Plugin API
 
 When a plugin loads, the engine builds one `API` instance and injects it as the module-level name `api`. After `from .plugin import *` the entry file holds it, and all interaction with the engine goes through that object.
@@ -8,19 +10,47 @@ When a plugin loads, the engine builds one `API` instance and injects it as the 
 |---|---|---|
 | `api.plugin_id` | str | This plugin's id, matching `config.json` |
 | `api.menu_structure` | list | Menu items published by this plugin; assigned items take effect immediately and are re-read on every right-click |
-| `api.classes` | object | Classes for declaring menus: `ElementItem`, `ContainerItemHead`, `ContainerItem`, `MenuStructure` |
+| `api.classes` | object | Classes for declaring menus: `ElementItem`, `ContainerItemHead`, `ContainerItem`, `MenuStructure`, `UpdateFuncItem` |
 | `api.v` | runtime state | Position, velocity, physics switches and more, listed below |
 | `api.main_window` | pet window | Its methods, such as `move()` and `load_movie()` |
-| `api.translater` | `Translater` or `None` | Translator bound to this plugin's `language.json`; `None` when the zip has no such file |
+| `api.translater` | `Translater` | Translator bound to this plugin's `language.json`; an empty-map translator when the zip has no such file, so lookups always fall back |
 | `api.plugin_manager` | plugin manager | The same object as `api.main_window.plugin_manager`; can load, unload and reload other plugins |
 | `api.update_func` | list | This plugin's periodic callbacks, `UpdateFuncItem` entries checked by the engine every frame |
 | `api.pet_config` | `PetConfig` | The current pet's configuration, described below |
 | `api.setting` | `Setting` | Launch settings, the two fields of `setting.json` |
-| `api.dir_path` | `DirPath` | The absolute paths the engine collected |
-| `api.data_dir` | str | A data directory for this plugin alone, created from its `id` when `api` is built |
+| `api.dir_path` | `DirPath` | The absolute paths the engine collected; `pet` is a `(pet folder, Pet)` pair where `pet[1].config` points at `config.json` |
+| `api.data_dir` | str | A data directory for this plugin alone, `data/pets/[pet]/plugin_data/[id]`, created when `api` is built |
 | `api.left_edge` / `right_edge` / `top_edge` / `bottom_edge` | int | The four edges of the primary screen's available geometry |
+| `api.import_from(id, key, dict)` | method | Executes `<key>.py` from another plugin's zip root once and injects its names into `dict`; returns `True` on success, see below |
+| `api.restart()` | method | Soft restart: re-reads the settings and pet config, then swaps in a new window, see below |
 
 `api.classes.ContainerItem` and `api.classes.MenuStructure` are type aliases for annotations and cannot be instantiated.
+
+## Reusing another plugin's library
+
+`api.import_from` fetches the declarations in `Lib` without copying `plugin.py`:
+
+```python
+__dict__ = {}
+if not api.import_from("lib", "plugin", __dict__):
+    raise RuntimeError("Lib is not available")
+```
+
+- A target that is not loaded yet is `load(id)`-ed on demand; a failure is logged as `log.plugin.import_failed` and returns `False`.
+- A zip without `<key>.py` is logged as `log.plugin.import_missing` and returns `False`.
+- Each `(id, key)` pair is executed once and later served from the cache; entries with the same name already in `dict` are overwritten.
+- The cache is dropped when the target plugin is unloaded, so a reload executes it again.
+
+## Soft restart
+
+`api.restart()` keeps the process alive and replaces the runtime instead:
+
+1. stop the main loop, stop the movie, close the old window;
+2. re-read `data/setting.json` and the `config.json` of the pet named by `setting.load_pet`, rebuilding `state.pet_config` and `state.dir_path.pet`;
+3. re-read `data/language.json` into a new `state.translater`;
+4. build a fresh `Window` and `show()` it.
+
+The old window's `PluginManager` and every plugin's `api` are discarded with it, so **plugin state is not preserved**; the new window walks `load_plugin` again from scratch. `self.main_window` points at the new window. The Save/Restart buttons on the PetTools settings page write the files and then call this method.
 
 ## Menu structure
 
@@ -97,21 +127,21 @@ Frequently used members:
 
 ```python
 translator = api.translater
-if translator is not None:
-    text = translator.exec("myplugin.title", "Title")
+text = translator.gt("myplugin.title", "Title")
 ```
 
-`api.translater` is an attribute, read once from the plugin zip's `language.json` while `api` is built; it does not refresh itself, so reload the plugin after editing strings. A plugin without `language.json` gets `None`, and calling `exec` on it raises, so guard it or always ship the file.
+`api.translater` is an attribute, read once from the plugin zip's `language.json` while `api` is built; it does not refresh itself, so reload the plugin after editing strings. A plugin without `language.json` still gets a translator backed by an empty map, never `None`: every lookup falls back to the string you pass.
 
-`Translater` exposes two lookups:
+`Translater` exposes three lookups:
 
 | Method | Description |
 |---|---|
-| `exec(key, fallback="")` | Raw lookup, no formatting; returns `fallback` for a missing key |
-| `text(key, fallback="", **kwargs)` | `exec` followed by `str.format`, with `kwargs` filling `{name}` placeholders |
+| `ffi(item, fallback="")` | Look a `{language: text}` dict up by the current language, then `en-us`, then `fallback` |
+| `ffm(key, fallback="")` | Look a key up in the whole map through `ffi`; a missing key is logged once and `fallback` is returned |
+| `gt(key, fallback="", **kwargs)` | `ffm` followed by `str.format`, with `kwargs` filling `{name}` placeholders |
 
 ```python
-text = api.translater.text("myplugin.count", "Loaded {count} plugins", count=3)
+text = api.translater.gt("myplugin.count", "Loaded {count} plugins", count=3)
 ```
 
 A missing key is logged once, not on every frame. Key naming and fallback rules are in [Localization](localization.md).
