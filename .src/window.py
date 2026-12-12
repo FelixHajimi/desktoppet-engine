@@ -47,12 +47,14 @@ class Window(QtWidgets.QWidget):
             | QtCore.Qt.WindowType.FramelessWindowHint
         )
         self.setAttribute(QtCore.Qt.WidgetAttribute.WA_TranslucentBackground)
+        pet_image = state.dir_path.pet.resource[1].image[1]
+        global_icon = state.dir_path.resource[1].image[1].icon
         icon_path = (
-            state.dir_path.pet.resource.image.get(state.pet_config.icon)
-            if state.pet_config.icon in state.dir_path.pet.resource.image
-            else state.dir_path.resource.image.icon.get(
+            pet_image.icon.get(state.pet_config.icon)
+            if state.pet_config.icon in pet_image.icon
+            else global_icon.get(
                 state.pet_config.icon,
-                state.dir_path.resource.image.icon.get("default.gif"),
+                global_icon.get("default.gif"),
             )
         )
         if not icon_path:
@@ -105,12 +107,14 @@ class Window(QtWidgets.QWidget):
         warm_up_menu.deleteLater()
 
     def load_movie(self, id: str):
+        pet_image = state.dir_path.pet.resource[1].image[1]
+        global_movie = state.dir_path.resource[1].image[1].movie
         true_path = (
-            state.dir_path.pet.resource.image.get(id)
-            if id in state.dir_path.pet.resource.image
-            else state.dir_path.resource.image.movie.get(
+            pet_image.movie.get(id)
+            if id in pet_image.movie
+            else global_movie.get(
                 id,
-                state.dir_path.resource.image.movie.get("default.gif"),
+                global_movie.get("default.gif"),
             )
         )
         if not true_path or not os.path.exists(true_path):

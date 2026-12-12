@@ -14,7 +14,7 @@ if "desktoppet" not in sys.modules:
     package.__path__ = [ROOT]
     package.__package__ = "desktoppet"
     sys.modules["desktoppet"] = package
-from desktoppet.common.dir import DirPath
+from desktoppet.common.dir import DirPath, Image, Pet, Resource
 from desktoppet.common.modules import (
     VERSION,
     PetConfig,
@@ -63,13 +63,13 @@ def setup_state(pet_root: str):
     state.pet_config = make_pet_config()
     state.dir_path = DirPath(
         log="",
-        pet=DirPath.Pet(
-            plugin=[],
-            resource=DirPath.Pet.Resource(image={}),
+        pet=Pet(
+            plugin=("", []),
+            resource=("", Resource(image=("", Image(icon={}, movie={})))),
             config=os.path.join(pet_root, "config.json"),
         ),
-        plugin=[LIB_ZIP],
-        resource=DirPath.Resource(image=DirPath.Resource.Image(icon={}, movie={})),
+        plugin=(os.path.dirname(LIB_ZIP), [LIB_ZIP]),
+        resource=("", Resource(image=("", Image(icon={}, movie={})))),
         language="",
         setting="",
     )

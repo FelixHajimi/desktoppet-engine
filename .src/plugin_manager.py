@@ -82,7 +82,7 @@ class PluginManager:
 
     def load(self, id: str) -> bool:
         zip_file = None
-        for path in state.dir_path.plugin:
+        for path in state.dir_path.plugin[1]:
             try:
                 with zipfile.ZipFile(path) as f:
                     config = PluginConfig(**json.load(f.open("config.json")))
@@ -104,7 +104,7 @@ class PluginManager:
                     "log.plugin.not_found",
                     "Plugin {id} not found after scanning {count} zips",
                     id=id,
-                    count=len(state.dir_path.plugin),
+                    count=len(state.dir_path.plugin[1]),
                 )
             )
             return False

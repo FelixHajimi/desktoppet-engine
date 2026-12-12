@@ -149,31 +149,26 @@ class Core:
             last_time: float
 
     @dataclass
+    class Image:
+        icon: typing.Dict[str, str]
+        movie: typing.Dict[str, str]
+
+    @dataclass
+    class Resource:
+        image: typing.Tuple[str, "Core.Image"]
+
+    @dataclass
+    class Pet:
+        plugin: typing.Tuple[str, typing.List[str]]
+        resource: typing.Tuple[str, "Core.Resource"]
+        config: str
+
+    @dataclass
     class DirPath:
-        @dataclass
-        class Pet:
-            plugin: typing.List[str]
-
-            @dataclass
-            class Resource:
-                image: typing.Dict[str, str]
-
-            resource: Resource
-            config: str
-
-        @dataclass
-        class Resource:
-            @dataclass
-            class Image:
-                icon: typing.Dict[str, str]
-                movie: typing.Dict[str, str]
-
-            image: Image
-
         log: str
-        pet: Pet
-        plugin: typing.List[str]
-        resource: Resource
+        pet: "Core.Pet"
+        plugin: typing.Tuple[str, typing.List[str]]
+        resource: "Core.Resource"
         language: str
         setting: str
 

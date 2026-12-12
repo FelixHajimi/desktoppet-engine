@@ -7,7 +7,7 @@ import time
 
 from qtpy import QtWidgets
 
-from .common.dir import DirPath
+from .common.dir import DirPath, Image, Pet, Resource
 from .common.modules import VERSION, PetConfig, Setting, Translater
 from .common.state import state
 from .window import Window
@@ -39,38 +39,53 @@ for pet in os.listdir("data/pets"):
                 sys.exit()
             break
 
+pet_plugin_dir = os.path.abspath(f"data/pets/{pet_dir}/plugin/")
+pet_resource_dir = os.path.abspath(f"data/pets/{pet_dir}/resource/")
+pet_image_dir = os.path.abspath(f"data/pets/{pet_dir}/resource/image/")
+plugin_dir = os.path.abspath("data/plugin/")
+resource_dir = os.path.abspath("data/resource/")
+image_dir = os.path.abspath("data/resource/image/")
+
+pet_image = {
+    path: os.path.join(pet_image_dir, path) for path in os.listdir(pet_image_dir)
+}
+icon = {
+    path: os.path.join(image_dir, "icon", path)
+    for path in os.listdir(os.path.join(image_dir, "icon"))
+}
+movie = {
+    path: os.path.join(image_dir, "movie", path)
+    for path in os.listdir(os.path.join(image_dir, "movie"))
+}
+
 state.dir_path = DirPath(
     log=os.path.abspath("data/log/"),
-    pet=DirPath.Pet(
-        plugin=[
-            os.path.abspath(f"data/pets/{pet_dir}/plugin/{path}")
-            for path in os.listdir(f"data/pets/{pet_dir}/plugin/")
-            if path.endswith(".zip")
-        ],
-        resource=DirPath.Pet.Resource(
-            image={
-                path: os.path.abspath(f"data/pets/{pet_dir}/resource/image/{path}")
-                for path in os.listdir(f"data/pets/{pet_dir}/resource/image/")
-            }
+    pet=Pet(
+        plugin=(
+            pet_plugin_dir,
+            [
+                os.path.join(pet_plugin_dir, path)
+                for path in os.listdir(pet_plugin_dir)
+                if path.endswith(".zip")
+            ],
+        ),
+        resource=(
+            pet_resource_dir,
+            Resource(image=(pet_image_dir, Image(icon=pet_image, movie=pet_image))),
         ),
         config=os.path.abspath(f"data/pets/{pet_dir}/config.json"),
     ),
-    plugin=[
-        os.path.abspath(f"data/plugin/{path}")
-        for path in os.listdir("data/plugin/")
-        if path.endswith(".zip")
-    ],
-    resource=DirPath.Resource(
-        image=DirPath.Resource.Image(
-            icon={
-                path: os.path.abspath(f"data/resource/image/icon/{path}")
-                for path in os.listdir("data/resource/image/icon/")
-            },
-            movie={
-                path: os.path.abspath(f"data/resource/image/movie/{path}")
-                for path in os.listdir("data/resource/image/movie/")
-            },
-        )
+    plugin=(
+        plugin_dir,
+        [
+            os.path.join(plugin_dir, path)
+            for path in os.listdir(plugin_dir)
+            if path.endswith(".zip")
+        ],
+    ),
+    resource=(
+        resource_dir,
+        Resource(image=(image_dir, Image(icon=icon, movie=movie))),
     ),
     language=os.path.abspath("data/language.json"),
     setting=os.path.abspath("data/setting.json"),
