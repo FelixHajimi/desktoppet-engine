@@ -1,3 +1,5 @@
+[← Back to the index](index.md)
+
 # Localization
 
 Text is split into two layers: the engine's own strings live in `data/language.json`, and each plugin's strings live in its own `language.json` inside the zip. Both use the same lookup rules.
@@ -36,7 +38,7 @@ Keys the engine uses:
 | `about.id` / `name` / `description` / `author` / `version` / `icon` / `pet_size` / `load_plugin` | Field labels in the About dialog |
 | `about.acceleration` / `elasticity` / `friction` | Physics paragraphs in the About dialog |
 | `direction.top` / `bottom` / `left` / `right` | Edge names inside the physics paragraphs |
-| `log.*` | Log messages such as `log.startup`, `log.plugin.inited` or `log.physics.invalid`, filled through `Translater.text` with `{placeholder}` values |
+| `log.*` | Log messages such as `log.startup`, `log.plugin.inited` or `log.physics.invalid`, filled through `Translater.gt` with `{placeholder}` values |
 
 The file is created as `{}` on first launch, and every key is optional: missing ones fall back to the English literal hard-coded in the engine. `log.*` behaves the same way — the record is still written, just in English.
 
@@ -61,14 +63,14 @@ Plugins read it through `api.translater`:
 
 ```python
 translator = api.translater
-label = translator.exec("example.menu", "Hello world!")
+label = translator.gt("example.menu", "Hello world!")
 ```
 
 Convention: prefix keys with the plugin id or a stable prefix (for example `example.menu`, `example.count`). Each plugin reads only its own `language.json` and tables are never shared across plugins, so a duplicate key cannot leak into another plugin; the prefix is for clarity in logs, error messages and when copying code between packages.
 
 ## Fallback rules
 
-`exec(key, fallback)` tries, in order:
+`gt(key, fallback)` tries, in order:
 
 1. the text for the current `language`;
 2. the text for `en-us`;
@@ -76,7 +78,7 @@ Convention: prefix keys with the plugin id or a stable prefix (for example `exam
 
 If the key is absent altogether, `fallback` is used. Its default is an empty string, so always pass one unless an empty label is acceptable.
 
-A plugin without `language.json` has `api.translater` set to `None`. Do not call `exec` on that — either ship the file or check for `None` first.
+A plugin without `language.json` still gets a translator, backed by an empty map. The lookup falls straight through to step 3 and returns your `fallback`, and the missing key is logged once.
 
 ## Adding a language
 

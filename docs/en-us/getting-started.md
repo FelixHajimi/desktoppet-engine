@@ -1,3 +1,5 @@
+[← Back to the index](index.md)
+
 # Getting Started
 
 ## Requirements
@@ -62,18 +64,19 @@ When `load_pet` matches nothing, the engine builds a non-existent directory name
 
 ## Logging
 
-Logs are written under `data/log/`. The root logger is set to `DEBUG` at startup and gets two handlers, each with its own floor:
+Logs are written under `data/log/`. The root logger is set to `DEBUG` at startup and each handler has its own floor:
 
-| File | Content |
+| Target | Content |
 |---|---|
 | `last.log` | Everything from this run; truncated and rewritten on every start |
 | `YYYY-MM-DD-HH.log` | `WARNING` and above only, one file per hour, where failures of the same day pile up |
+| `stderr` | Every `DEBUG` record mirrored to the console when one exists, so starting from a terminal shows the log live |
 
 Each record is `[level]<source file>(time)` followed by the message on its own line, so `last.log` is the file to read straight through and the hourly one is where you go back to the run that failed.
 
 Startup also prunes old logs: `last.log` is set aside, the rest are sorted by modification time and deleted from the oldest end until at most 10 remain. That means 10 hourly files plus `last.log`, 11 in total.
 
-The first record of every run is a `Startup:` line listing the version, the pet id, the UI language and the four screen edges. On a crash `app.py` catches the exception and writes the full traceback into `last.log`. Read it after the program has closed; do not expect it on the console.
+The first record of every run is a `Startup:` line listing the version, the pet id, the UI language and the four screen edges. On a crash `app.py` catches the exception and writes the full traceback into `last.log`. The console handler is only attached when `stderr` exists, so a windowed build simply loses that copy.
 
 ## Window behavior
 

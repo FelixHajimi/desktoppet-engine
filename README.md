@@ -73,7 +73,7 @@ The engine creates the missing `data/` skeleton on first launch, then loads the 
 
 ## Documentation
 
-Detailed guides live under [`docs/en-us/`](docs/en-us/README.md): getting started, pet packs, plugins, the plugin API, bundled plugins, localization and a FAQ.
+Detailed guides live under [`docs/en-us/`](docs/en-us/index.md): getting started, pet packs, plugins, the plugin API, bundled plugins, localization and a FAQ.
 
 ---
 

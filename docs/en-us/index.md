@@ -1,8 +1,8 @@
-# Desktop Pet Engine Documentation
+[← Back to the project](../../README.md)
+
+# Index
 
 These pages describe the current `dev` implementation: a Qt-based desktop pet runtime where pets are data packs and capabilities come from zip-packaged plugins.
-
-## Contents
 
 | Page | Covers |
 |---|---|
@@ -10,7 +10,7 @@ These pages describe the current `dev` implementation: a Qt-based desktop pet ru
 | [Pet Packs](pet-packs.md) | Every field of the pet `config.json`, asset lookup order, physics model and tuning |
 | [Plugins](plugins.md) | Plugin package layout, `config.json`, load and unload flow, precedence, logging, packaging |
 | [Plugin API](plugin-api.md) | The injected `api` object, menu structure, runtime state, translator, screen edges |
-| [Bundled Plugins](bundled-plugins.md) | The single shipped plugin `Lib`: shared classes and templates for plugin development |
+| [Bundled Plugins](bundled-plugins.md) | The two shipped plugins: `Lib` with the shared classes and templates for plugin development, and `PetTools`, the pet tools panel |
 | [Localization](localization.md) | The two language tables, fallback rules, adding a language |
 | [FAQ](faq.md) | Startup failures, plugins not showing up, animations not switching, log hunting and more |
 

@@ -1,3 +1,5 @@
+[← 返回目录](目录.md)
+
 # 插件 API
 
 插件加载时，引擎会构造一个 `API` 实例并注入为模块全局变量 `api`。入口文件通过 `from .plugin import *` 拿到它，之后所有与引擎的交互都经由这个对象。
@@ -8,19 +10,47 @@
 |---|---|---|
 | `api.plugin_id` | str | 本插件的 id，与 `config.json` 一致 |
 | `api.menu_structure` | list | 本插件要添加的菜单项，赋值即生效，每次右键都会重新读取 |
-| `api.classes` | 对象 | 声明菜单用的类：`ElementItem`、`ContainerItemHead`、`ContainerItem`、`MenuStructure` |
+| `api.classes` | 对象 | 声明菜单用的类：`ElementItem`、`ContainerItemHead`、`ContainerItem`、`MenuStructure`、`UpdateFuncItem` |
 | `api.v` | 运行时状态 | 位置、速度、物理开关等，字段见下 |
 | `api.main_window` | 桌宠窗口 | 可以调用窗口自己的方法，如 `move()`、`load_movie()` |
-| `api.translater` | `Translater` 或 `None` | 绑定本插件 `language.json` 的翻译器；插件没有这个文件时是 `None` |
+| `api.translater` | `Translater` | 绑定本插件 `language.json` 的翻译器；插件没有这个文件时是空表翻译器，取值一律回落 |
 | `api.plugin_manager` | 插件管理器 | 与 `api.main_window.plugin_manager` 同一个对象，可以加载、卸载、重载别的插件 |
 | `api.update_func` | list | 自己的定时回调清单，元素是 `UpdateFuncItem`，由引擎每帧检查 |
 | `api.pet_config` | `PetConfig` | 当前桌宠的配置，见下文 |
 | `api.setting` | `Setting` | 启动配置，即 `setting.json` 的两个字段 |
-| `api.dir_path` | `DirPath` | 引擎收集到的各条绝对路径 |
-| `api.data_dir` | str | 本插件专属的数据目录，构造 `api` 时按 `id` 建好 |
+| `api.dir_path` | `DirPath` | 引擎收集到的各条绝对路径；`pet` 是 `(桌宠目录, Pet)` 二元组，`pet[1].config` 指向 `config.json` |
+| `api.data_dir` | str | 本插件专属的数据目录，`data/pets/[桌宠]/plugin_data/[id]`，构造 `api` 时按 `id` 建好 |
 | `api.left_edge` / `right_edge` / `top_edge` / `bottom_edge` | int | 主屏可用区域的四条边界 |
+| `api.import_from(id, key, dict)` | 方法 | 从别的插件 zip 根目录取 `<key>.py`，执行一次并把名字注入 `dict`；成功返回 `True`，见下 |
+| `api.restart()` | 方法 | 软重启：重读设置与桌宠配置，换一个新窗口，见下 |
 
 `api.classes.ContainerItem` 与 `api.classes.MenuStructure` 只是类型别名，用于写注解，不能实例化。
+
+## 复用其他插件的库
+
+`api.import_from` 用来拿 `Lib` 里的声明，不必再复制一份 `plugin.py`：
+
+```python
+__dict__ = {}
+if not api.import_from("lib", "plugin", __dict__):
+    raise RuntimeError("Lib is not available")
+```
+
+- 目标插件还没加载时会顺手 `load(id)` 一次，加载失败记 `log.plugin.import_failed` 并返回 `False`。
+- zip 里没有 `<key>.py` 时记 `log.plugin.import_missing` 并返回 `False`。
+- 同一对 `(id, key)` 只执行一次，之后从缓存注入；`dict` 里已有的同名项会被覆盖。
+- 目标插件 `unload` 时这份缓存一并清掉，重载后重新执行。
+
+## 软重启
+
+`api.restart()` 不结束进程，只换一套运行时：
+
+1. 停主循环、停动画、关掉旧窗口；
+2. 重新读 `data/setting.json` 与 `setting.load_pet` 对应桌宠的 `config.json`，重建 `state.pet_config` 与 `state.dir_path.pet`；
+3. 重读 `data/language.json`，生成新的 `state.translater`；
+4. 构造一个新 `Window` 并 `show()`。
+
+旧窗口的 `PluginManager` 与各插件的 `api` 随窗口一起丢弃，所以**插件自身的运行状态不会保留**，新窗口按新的 `load_plugin` 重新走一遍加载。`self.main_window` 会指向新窗口。PetTools 设置页的“保存/重启”就是先写文件、再调这个方法。
 
 ## 菜单结构
 
@@ -97,21 +127,21 @@ api.menu_structure = [
 
 ```python
 translator = api.translater
-if translator is not None:
-    text = translator.exec("myplugin.title", "Title")
+text = translator.gt("myplugin.title", "Title")
 ```
 
-`api.translater` 是属性，构造 `api` 时读取一次插件 zip 里的 `language.json`，之后不会自己刷新——改了文案要重载插件。插件没有 `language.json` 时它是 `None`，直接调用 `exec` 会报错，需要先判空或者始终提供该文件。
+`api.translater` 是属性，构造 `api` 时读取一次插件 zip 里的 `language.json`，之后不会自己刷新——改了文案要重载插件。插件没有 `language.json` 时拿到的是一个空表翻译器，不是 `None`：任何 key 都会走回落，返回你传的 `fallback`。
 
-`Translater` 有两个取值方法：
+`Translater` 有三个取值方法：
 
 | 方法 | 说明 |
 |---|---|
-| `exec(key, fallback="")` | 取原文，不做格式化；缺 key 时返回 `fallback` |
-| `text(key, fallback="", **kwargs)` | 在 `exec` 之上再做一次 `str.format`，`kwargs` 会替换文案里的 `{name}` 占位 |
+| `ffi(item, fallback="")` | 从一个 `{语言: 文案}` 字典里按当前语言取值，缺当前语言就退 `en-us`，再缺返回 `fallback` |
+| `ffm(key, fallback="")` | 从整张语言表里按 key 取，内部调 `ffi`；缺 key 时记一次日志并返回 `fallback` |
+| `gt(key, fallback="", **kwargs)` | 在 `ffm` 之上再做一次 `str.format`，`kwargs` 会替换文案里的 `{name}` 占位 |
 
 ```python
-text = api.translater.text("myplugin.count", "Loaded {count} plugins", count=3)
+text = api.translater.gt("myplugin.count", "Loaded {count} plugins", count=3)
 ```
 
 同一个 key 缺失只会记一次日志，不会每帧刷屏。键名与回落规则见 [多语言](多语言.md)。
