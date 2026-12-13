@@ -15,7 +15,7 @@ from .window import Window
 with open("data/setting.json", encoding="utf-8") as f:
     state.setting = Setting(**json.load(f))
 
-pet_dir = f"NOTFOUND-{state.setting.load_pet}"
+pet_dir_name = None
 state.pet_config = PetConfig(
     id="None",
     name="None",
@@ -33,15 +33,19 @@ for pet in os.listdir("data/pets"):
     with open(f"data/pets/{pet}/config.json", encoding="utf-8") as f:
         content = json.load(f)
         if content["id"] == state.setting.load_pet:
-            pet_dir = pet
+            pet_dir_name = pet
             state.pet_config = PetConfig(**content)
             if VERSION not in state.pet_config.version:
                 sys.exit()
             break
 
-pet_plugin_dir = os.path.abspath(f"data/pets/{pet_dir}/plugin/")
-pet_resource_dir = os.path.abspath(f"data/pets/{pet_dir}/resource/")
-pet_image_dir = os.path.abspath(f"data/pets/{pet_dir}/resource/image/")
+if pet_dir_name is None:
+    sys.exit()
+
+pet_dir = os.path.abspath(f"data/pets/{pet_dir_name}/")
+pet_plugin_dir = os.path.abspath(f"data/pets/{pet_dir_name}/plugin/")
+pet_resource_dir = os.path.abspath(f"data/pets/{pet_dir_name}/resource/")
+pet_image_dir = os.path.abspath(f"data/pets/{pet_dir_name}/resource/image/")
 plugin_dir = os.path.abspath("data/plugin/")
 resource_dir = os.path.abspath("data/resource/")
 image_dir = os.path.abspath("data/resource/image/")
@@ -60,20 +64,23 @@ movie = {
 
 state.dir_path = DirPath(
     log=os.path.abspath("data/log/"),
-    pet=Pet(
-        plugin=(
-            pet_plugin_dir,
-            [
-                os.path.join(pet_plugin_dir, path)
-                for path in os.listdir(pet_plugin_dir)
-                if path.endswith(".zip")
-            ],
+    pet=(
+        pet_dir,
+        Pet(
+            plugin=(
+                pet_plugin_dir,
+                [
+                    os.path.join(pet_plugin_dir, path)
+                    for path in os.listdir(pet_plugin_dir)
+                    if path.endswith(".zip")
+                ],
+            ),
+            resource=(
+                pet_resource_dir,
+                Resource(image=(pet_image_dir, Image(icon=pet_image, movie=pet_image))),
+            ),
+            config=os.path.abspath(f"data/pets/{pet_dir_name}/config.json"),
         ),
-        resource=(
-            pet_resource_dir,
-            Resource(image=(pet_image_dir, Image(icon=pet_image, movie=pet_image))),
-        ),
-        config=os.path.abspath(f"data/pets/{pet_dir}/config.json"),
     ),
     plugin=(
         plugin_dir,
@@ -121,6 +128,13 @@ lastHandler.setFormatter(handlerFormatter)
 lastHandler.setLevel(logging.DEBUG)
 
 state.logger = logging.getLogger()
+
+if sys.stderr is not None:
+    consoleHandler = logging.StreamHandler(sys.stderr)
+    consoleHandler.setFormatter(handlerFormatter)
+    consoleHandler.setLevel(logging.DEBUG)
+    state.logger.addHandler(consoleHandler)
+
 state.logger.addHandler(startTimeHandler)
 state.logger.addHandler(lastHandler)
 state.logger.setLevel(logging.DEBUG)
@@ -132,7 +146,7 @@ state.right_edge = screen.right() + 1
 state.top_edge = screen.top()
 state.bottom_edge = screen.bottom() + 1
 state.logger.info(
-    state.translater.text(
+    state.translater.gt(
         "log.startup",
         "Startup: version {version}, pet {pet}, language {language}, edges {left},{top},{right},{bottom}",
         version=VERSION,
@@ -144,6 +158,5 @@ state.logger.info(
         bottom=state.bottom_edge,
     )
 )
-
 
 window = Window()

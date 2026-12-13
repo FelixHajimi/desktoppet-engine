@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from qtpy import QtCore
 
-VERSION = "pre-0.0.1"
+VERSION = "pre-0.0"
 
 
 @dataclass
@@ -55,19 +55,32 @@ class Translater:
         self.missing_keys: typing.Set[str] = set()
         self.map = map
         self.language = language
+        
+        self.ffi = self.find_from_item
+        self.ffm = self.find_from_map
+        self.gt = self.get_text
 
-    def exec(self, key: str, fallback: str = "") -> typing.Union[str, typing.Any]:
+    def find_from_item(
+        self, item: typing.Dict[str, str], fallback: typing.Any = ""
+    ) -> typing.Any:
+        return item.get(self.language, item.get("en-us", fallback))
+
+    def find_from_map(self, key: str, fallback: typing.Any = "") -> typing.Any:
         if key not in self.map:
             if key not in self.missing_keys:
                 self.missing_keys.add(key)
-                logging.getLogger(__name__).debug("Missing translation key: %s", key)
-            return str(fallback)
-        return self.map[key].get(
-            self.language, self.map[key].get("en-us", str(fallback))
-        )
+                logging.getLogger(__name__).debug(
+                    self.get_text(
+                        "log.translater.missing",
+                        "Missing translation key: {name}",
+                        name=key,
+                    )
+                )
+            return fallback
+        return self.ffi(self.map[key], fallback)
 
-    def text(self, key: str, fallback: str = "", **kwargs: typing.Any) -> str:
-        text = str(self.exec(key, fallback))
+    def get_text(self, key: str, fallback: str = "", **kwargs: typing.Any) -> str:
+        text = str(self.ffm(key, fallback))
         return text.format(**kwargs) if kwargs else text
 
 

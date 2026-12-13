@@ -48,7 +48,7 @@ def menu_generate(master: QtWidgets.QMenu, structure: MenuStructure):
                 master.addSeparator()
             else:
                 logging.getLogger(__name__).warning(
-                    state.translater.text(
+                    state.translater.gt(
                         "log.menu.unknown",
                         "Unrecognized item in menu structure: {item}",
                         item=item.type,
@@ -56,7 +56,7 @@ def menu_generate(master: QtWidgets.QMenu, structure: MenuStructure):
                 )
         else:
             logging.getLogger(__name__).warning(
-                state.translater.text(
+                state.translater.gt(
                     "log.menu.unknown",
                     "Unrecognized item in menu structure: {item}",
                     item=item,

@@ -119,21 +119,21 @@ class PhysicsTest(unittest.TestCase):
 class TranslaterTest(unittest.TestCase):
     def test_missing_key_returns_fallback(self):
         translater = Translater({}, "zh-cn")
-        self.assertEqual(translater.text("no.such.key", "fallback"), "fallback")
+        self.assertEqual(translater.gt("no.such.key", "fallback"), "fallback")
         self.assertIn("no.such.key", translater.missing_keys)
 
     def test_missing_language_falls_back_to_en_us(self):
         translater = Translater({"k": {"en-us": "Hello"}}, "zh-cn")
-        self.assertEqual(translater.text("k", "fallback"), "Hello")
+        self.assertEqual(translater.gt("k", "fallback"), "Hello")
 
     def test_placeholders_are_filled(self):
         translater = Translater({"k": {"zh-cn": "加载 {id}"}}, "zh-cn")
-        self.assertEqual(translater.text("k", "", id="lib"), "加载 lib")
+        self.assertEqual(translater.gt("k", "", id="lib"), "加载 lib")
 
     def test_missing_key_is_recorded_once(self):
         translater = Translater({}, "zh-cn")
-        translater.exec("dup.key", "a")
-        translater.exec("dup.key", "a")
+        translater.gt("dup.key", "a")
+        translater.gt("dup.key", "a")
         self.assertEqual(len([k for k in translater.missing_keys if k == "dup.key"]), 1)
 
 

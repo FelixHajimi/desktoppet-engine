@@ -62,7 +62,7 @@ def step(
         abs(value) != float("inf") for value in list(v.position) + list(v.motion)
     ):
         logger.error(
-            state.translater.text(
+            state.translater.gt(
                 "log.physics.invalid",
                 "Invalid physics value: position {position}, motion {motion}, reset",
                 position=v.position,

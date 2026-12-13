@@ -19,13 +19,13 @@ from .common.state import state
 from .init import app, window
 
 window.show()
-state.logger.info(state.translater.text("log.app.running", "Entering the event loop"))
+state.logger.info(state.translater.gt("log.app.running", "Entering the event loop"))
 try:
     code = app.exec()
 except Exception:
-    state.logger.exception(state.translater.text("log.app.crash", "Uncaught exception"))
+    state.logger.exception(state.translater.gt("log.app.crash", "Uncaught exception"))
     raise
 state.logger.info(
-    state.translater.text("log.app.exit", "Exited with code {code}", code=code)
+    state.translater.gt("log.app.exit", "Exited with code {code}", code=code)
 )
 sys.exit(code)
