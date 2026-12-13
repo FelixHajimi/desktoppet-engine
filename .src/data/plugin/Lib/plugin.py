@@ -94,10 +94,17 @@ class Core:
         def __init__(
             self, map: typing.Dict[str, typing.Dict[str, typing.Any]], language: str
         ): ...
-        def exec(
-            self, key: str, fallback: str = ""
-        ) -> typing.Union[str, typing.Any]: ...
-        def text(self, key: str, fallback: str = "", **kwargs: typing.Any) -> str: ...
+        def find_from_item(
+            self, item: typing.Dict[str, str], fallback: typing.Any = ""
+        ) -> typing.Any: ...
+        def find_from_map(self, key: str, fallback: typing.Any = "") -> typing.Any: ...
+        def get_text(
+            self, key: str, fallback: str = "", **kwargs: typing.Any
+        ) -> str: ...
+
+        ffi = find_from_item
+        ffm = find_from_map
+        gt = get_text
 
     @dataclass
     class Variable:
@@ -166,7 +173,7 @@ class Core:
     @dataclass
     class DirPath:
         log: str
-        pet: "Core.Pet"
+        pet: typing.Tuple[str, "Core.Pet"]
         plugin: typing.Tuple[str, typing.List[str]]
         resource: "Core.Resource"
         language: str
@@ -208,7 +215,7 @@ class Core:
             Get the (module, data) pair by id, use default if id is not exist
             """
 
-        def init(self, id: str) -> bool:
+        def init(self, id: str, key: typing.Union[str, None] = None) -> bool:
             """
             Initialization the plugin
             """
@@ -266,11 +273,16 @@ class API:
     bottom_edge: int
 
     # Callable
-    translater: typing.Optional[Core.Translater]
+    translater: Core.Translater
 
     # Classes
     classes: Core.Classes
     main_window: Core.MainWindow
+
+    def import_from(
+        self, id: str, key: str, dict: typing.Dict[str, typing.Any]
+    ) -> bool: ...
+    def restart(self): ...
 
 
 api: API

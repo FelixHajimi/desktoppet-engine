@@ -1,0 +1,78 @@
+{
+    "pet_tools": { "zh-cn": "桌宠工具", "en-us": "Pet Tools" },
+    "plugin_manage": { "zh-cn": "插件管理", "en-us": "Plugin Manage" },
+    "pet_tools.table.id": { "zh-cn": "ID", "en-us": "ID" },
+    "pet_tools.table.name": { "zh-cn": "名称", "en-us": "Name" },
+    "pet_tools.table.state": { "zh-cn": "状态", "en-us": "State" },
+    "pet_tools.state.running": { "zh-cn": "运行中", "en-us": "Running" },
+    "pet_tools.state.loaded": { "zh-cn": "已加载", "en-us": "Loaded" },
+    "pet_tools.state.idle": { "zh-cn": "未加载", "en-us": "Idle" },
+    "setting.page.engine": { "zh-cn": "引擎", "en-us": "Engine" },
+    "setting.page.setting": { "zh-cn": "设置", "en-us": "Setting" },
+    "setting.page.pet": { "zh-cn": "桌宠", "en-us": "Pet" },
+    "pet_tools.button.save": { "zh-cn": "保存", "en-us": "Save" },
+    "pet_tools.button.restart": { "zh-cn": "重启", "en-us": "Restart" },
+    "pet_tools.button.load": { "zh-cn": "加载", "en-us": "Load" },
+    "pet_tools.button.unload": { "zh-cn": "卸载", "en-us": "Unload" },
+    "pet_tools.button.reload": { "zh-cn": "重载", "en-us": "Reload" },
+    "pet_tools.button.init": { "zh-cn": "初始化", "en-us": "Init" },
+    "pet_tools.button.refresh": { "zh-cn": "刷新", "en-us": "Refresh" },
+    "pet_tools.message.path": { "zh-cn": "路径", "en-us": "Path" },
+    "pet_tools.message.id": { "zh-cn": "ID", "en-us": "Id" },
+    "pet_tools.message.name": { "zh-cn": "名称", "en-us": "Name" },
+    "pet_tools.message.description": {
+        "zh-cn": "描述",
+        "en-us": "Description"
+    },
+    "pet_tools.message.author": { "zh-cn": "作者", "en-us": "Author" },
+    "pet_tools.message.allow_load": {
+        "zh-cn": "允许加载",
+        "en-us": "Allow Load"
+    },
+    "pet_tools.message.version": { "zh-cn": "支持版本", "en-us": "Version" },
+    "pet_tools.message.enter": { "zh-cn": "入口文件", "en-us": "Enter" },
+    "pet_tools.message.broken": {
+        "zh-cn": "无法读取这个插件:{error}",
+        "en-us": "Can not read this plugin:{error}"
+    },
+    "pet_tools.log.read_failed": {
+        "zh-cn": "无法从{path} 读取 config.json:{error}",
+        "en-us": "Can not read config.json from{path}:{error}"
+    },
+    "pet_tools.log.action_exception": {
+        "zh-cn": "对插件{id} 执行{action} 时抛出异常",
+        "en-us": "{action} on plugin{id} raised"
+    },
+    "pet_tools.log.action_failed": {
+        "zh-cn": "对插件{id} 执行{action} 返回 False",
+        "en-us": "{action} on plugin{id} returned False"
+    },
+    "pet_tools.log.lib_missing": {
+        "zh-cn": "无法从 Lib 插件导入库文件, 桌宠工具不可用",
+        "en-us": "Can not import the library from Lib, Pet Tools is unavailable"
+    },
+    "pet_tools.log.read_plugin": {
+        "zh-cn": "插件行{id} ,状态{state} ,来源{path}",
+        "en-us": "Plugin row{id}, state{state}, path{path}"
+    },
+    "pet_tools.log.refresh_done": {
+        "zh-cn": "插件表已刷新,共{count} 行",
+        "en-us": "Plugin table refreshed with{count} rows"
+    },
+    "pet_tools.log.action_begin": {
+        "zh-cn": "对{count} 个选中插件执行{action}",
+        "en-us": "Action{action} on{count} selected plugins"
+    },
+    "pet_tools.log.setting_built": {
+        "zh-cn": "设置页已构建,共{count} 个页面",
+        "en-us": "Setting page built with{count} tabs"
+    },
+    "pet_tools.log.setting_saved": {
+        "zh-cn": "设置已保存到{setting} ,桌宠配置已保存到{pet}",
+        "en-us": "Setting saved to{setting}, pet config saved to{pet}"
+    },
+    "pet_tools.log.setting_save_failed": {
+        "zh-cn": "保存设置失败",
+        "en-us": "Save setting failed"
+    }
+}

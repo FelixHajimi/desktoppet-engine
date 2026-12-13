@@ -1,0 +1,12 @@
+{
+    "id": "pet-tools",
+    "name": { "zh-cn": "桌宠工具", "en-us": "Pet Tools" },
+    "description": {
+        "zh-cn": "桌宠工具: 一个多页签面板. 插件管理页按插件单元执行 load, unload, reload, 单击一行查看可读的 config; 设置页修改桌宠与语言并写回设置; 命令页执行引擎命令.",
+        "en-us": "Pet tools: a tabbed panel. Load, unload and reload plugins by unit and inspect a readable config on the plugin page, change the pet and language and save them on the settings page, and run engine commands from the console page."
+    },
+    "author": "FelixHajimi",
+    "version": ["pre-0.0"],
+    "allow_load": ["*"],
+    "enter": "enter"
+}

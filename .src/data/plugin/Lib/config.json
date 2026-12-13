@@ -6,7 +6,7 @@
         "en-us": "Built-in library for plugin development: shared classes, menu templates and the API definitions"
     },
     "author": "FelixHajimi",
-    "version": ["re-0.0", "pre-0.0.1"],
+    "version": ["pre-0.0"],
     "allow_load": ["*"],
-    "enter": "enter.py"
+    "enter": "enter"
 }
