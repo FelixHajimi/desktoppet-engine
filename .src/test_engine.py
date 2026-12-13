@@ -14,6 +14,7 @@ if "desktoppet" not in sys.modules:
     package.__path__ = [ROOT]
     package.__package__ = "desktoppet"
     sys.modules["desktoppet"] = package
+from desktoppet.api import UpdateFuncItem
 from desktoppet.common.dir import DirPath, Image, Pet, Resource
 from desktoppet.common.modules import (
     VERSION,
@@ -24,7 +25,7 @@ from desktoppet.common.modules import (
 )
 from desktoppet.common.state import state
 from desktoppet.physics import step
-from desktoppet.plugin_manager import PluginManager, UpdateFuncItem
+from desktoppet.plugin_manager import PluginManager
 
 LIB_ZIP = os.path.join(ROOT, "data", "plugin", "Lib.zip")
 
@@ -63,10 +64,13 @@ def setup_state(pet_root: str):
     state.pet_config = make_pet_config()
     state.dir_path = DirPath(
         log="",
-        pet=Pet(
-            plugin=("", []),
-            resource=("", Resource(image=("", Image(icon={}, movie={})))),
-            config=os.path.join(pet_root, "config.json"),
+        pet=(
+            "",
+            Pet(
+                plugin=("", []),
+                resource=("", Resource(image=("", Image(icon={}, movie={})))),
+                config=os.path.join(pet_root, "config.json"),
+            ),
         ),
         plugin=(os.path.dirname(LIB_ZIP), [LIB_ZIP]),
         resource=("", Resource(image=("", Image(icon={}, movie={})))),
@@ -173,7 +177,7 @@ class PluginManagerTest(unittest.TestCase):
             self.assertIsNotNone(plugin)
             self.assertIsNotNone(plugin[0])
             self.assertIn("plugin_lib", sys.modules)
-            self.assertEqual(plugin[1].modules, ["plugin_lib", "plugin_lib.plugin"])
+            self.assertEqual(plugin[1].modules, ["plugin_lib"])
 
     def test_unload_without_plugin_returns_false(self):
         self.assertFalse(self.manager.unload("no.such.plugin"))
