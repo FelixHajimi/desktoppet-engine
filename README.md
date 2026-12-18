@@ -78,6 +78,19 @@ You need a Python environment with PySide6 installed:
 pip install PySide6
 python main.py
 ```
+If you want to use `requirements.txt`.
+```bash
+pip install -r requirements.txt
+python main.py
+```
+
+Else you like to use `.venv` virtual environment, you can create it first.
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python main.py
+```
 
 If successful, the pet assets in `res/` will be displayed.
 

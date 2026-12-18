@@ -73,6 +73,21 @@ pip install PySide6
 python main.py
 ```
 
+如果你希望使用 `requirements.txt` 下载。
+```bash
+pip install -r requirements.txt
+python main.py
+```
+
+又或者你想用 `.venv` 虚拟环境来安装依赖, 你可以创建它。
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python main.py
+```
+
+
 运行成功则会显示存放在 `res/` 中的桌宠素材。
 
 ### 基础配置
