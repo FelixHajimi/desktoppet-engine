@@ -287,8 +287,7 @@ class API:
     def restart(self): ...
 
 
-if typing.TYPE_CHECKING:
-    api: API = API()
+api: API
 
 
 def destroy():
@@ -299,8 +298,7 @@ def destroy():
         item.destroy()
     _menu_items.clear()
     for widget in QtWidgets.QApplication.topLevelWidgets():
-        if widget is not api.main_window:
-            widget.close()
+        widget.close()
 
 
 # Commonly used when destroying
