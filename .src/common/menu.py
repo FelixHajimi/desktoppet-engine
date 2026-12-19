@@ -9,14 +9,14 @@ from .state import state
 
 @dataclass
 class ElementItem:
-    type: str
+    kind: str
     label: str = ""
     callback: typing.Callable = lambda: None
 
 
 @dataclass
 class ContainerItemHead:
-    type: str
+    kind: str
     label: str
 
 
@@ -36,22 +36,22 @@ def menu_generate(master: QtWidgets.QMenu, structure: MenuStructure):
             menu_generate(new_menu, item)
             master.addMenu(new_menu)
         elif isinstance(item, ElementItem):
-            if item.type == "$":
+            if item.kind == "$":
                 new_action = QtGui.QAction(item.label, master)
                 new_action.triggered.connect(item.callback)
                 master.addAction(new_action)
-            elif item.type == "#":
+            elif item.kind == "#":
                 new_action = QtGui.QAction(item.label, master)
                 new_action.triggered.connect(item.callback.trigger)
                 master.addAction(new_action)
-            elif item.type == "-":
+            elif item.kind == "-":
                 master.addSeparator()
             else:
                 logging.getLogger(__name__).warning(
                     state.translater.gt(
                         "log.menu.unknown",
                         "Unrecognized item in menu structure: {item}",
-                        item=item.type,
+                        item=item.kind,
                     )
                 )
         else:

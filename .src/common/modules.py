@@ -50,10 +50,10 @@ class PluginData:
 
 class Translater:
     def __init__(
-        self, map: typing.Dict[str, typing.Dict[str, typing.Any]], language: str
+        self, text_map: typing.Dict[str, typing.Dict[str, typing.Any]], language: str
     ):
         self.missing_keys: typing.Set[str] = set()
-        self.map = map
+        self.text_map = text_map
         self.language = language
         
         self.ffi = self.find_from_item
@@ -66,7 +66,7 @@ class Translater:
         return item.get(self.language, item.get("en-us", fallback))
 
     def find_from_map(self, key: str, fallback: typing.Any = "") -> typing.Any:
-        if key not in self.map:
+        if key not in self.text_map:
             if key not in self.missing_keys:
                 self.missing_keys.add(key)
                 logging.getLogger(__name__).debug(
@@ -77,7 +77,7 @@ class Translater:
                     )
                 )
             return fallback
-        return self.ffi(self.map[key], fallback)
+        return self.ffi(self.text_map[key], fallback)
 
     def get_text(self, key: str, fallback: str = "", **kwargs: typing.Any) -> str:
         text = str(self.ffm(key, fallback))
