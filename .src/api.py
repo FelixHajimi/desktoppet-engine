@@ -105,7 +105,12 @@ class API:
             _dict.update(import_files[(plugin_id, key)])
         else:
             namespace = {}
-            exec(code, namespace)
+            code_object = compile(
+                code.decode(),
+                f"{plugin_id}.{key}.py",
+                "exec",
+            )
+            exec(code_object, namespace)
             import_files[(plugin_id, key)] = namespace
             _dict.update(namespace)
         logger.debug(

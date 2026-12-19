@@ -61,13 +61,13 @@ class PluginManager:
                             zip_file = zipfile.ZipFile(path)
                             break
                 except (
-                zipfile.BadZipFile,
-                OSError,
-                KeyError,
-                ValueError,
-                UnicodeDecodeError,
-                TypeError,
-            ):
+                    zipfile.BadZipFile,
+                    OSError,
+                    KeyError,
+                    ValueError,
+                    UnicodeDecodeError,
+                    TypeError,
+                ):
                     logger.warning(
                         state.translater.gt(
                             "log.plugin.source_failed",
@@ -226,10 +226,15 @@ class PluginManager:
             return API(plugin_data.id, plugin_data.zip_file, self.main_window)
 
         plugin_module.api = get_api()
-        key += ".py"
+        file_name = key + ".py"
         try:
+            code_object = compile(
+                plugin_data.zip_file.open(file_name).read().decode(),
+                f"{plugin_data.id}.{key}.py",
+                "exec",
+            )
             exec(
-                plugin_data.zip_file.open(key).read(),
+                code_object,
                 plugin_module.__dict__,
             )
         except Exception:
@@ -238,7 +243,7 @@ class PluginManager:
                     "log.plugin.enter_failed",
                     "Plugin {id} entry {enter} failed",
                     id=plugin_id,
-                    enter=key,
+                    enter=file_name,
                 )
             )
             return False
