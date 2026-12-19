@@ -195,7 +195,8 @@ def setup_logging():
     last_handler.setFormatter(handler_formatter)
     last_handler.setLevel(logging.DEBUG)
 
-    state.logger = logging.getLogger()
+    state.logger = logging.getLogger("desktoppet")
+    state.logger.propagate = False
 
     if sys.stderr is not None:
         console_handler = logging.StreamHandler(sys.stderr)
@@ -206,6 +207,7 @@ def setup_logging():
     state.logger.addHandler(start_time_handler)
     state.logger.addHandler(last_handler)
     state.logger.setLevel(logging.DEBUG)
+    logging.getLogger().setLevel(logging.WARNING)
 
 
 if not load():
