@@ -6,6 +6,8 @@ from qtpy import QtGui, QtWidgets
 
 from .state import state
 
+logger = logging.getLogger(__name__)
+
 
 @dataclass
 class ElementItem:
@@ -47,7 +49,7 @@ def menu_generate(master: QtWidgets.QMenu, structure: MenuStructure):
             elif item.kind == "-":
                 master.addSeparator()
             else:
-                logging.getLogger(__name__).warning(
+                logger.warning(
                     state.translater.gt(
                         "log.menu.unknown",
                         "Unrecognized item in menu structure: {item}",
@@ -55,7 +57,7 @@ def menu_generate(master: QtWidgets.QMenu, structure: MenuStructure):
                     )
                 )
         else:
-            logging.getLogger(__name__).warning(
+            logger.warning(
                 state.translater.gt(
                     "log.menu.unknown",
                     "Unrecognized item in menu structure: {item}",

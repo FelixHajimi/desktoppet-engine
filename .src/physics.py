@@ -3,6 +3,8 @@ import logging
 from .common.modules import PetConfig, Variable
 from .common.state import state
 
+logger = logging.getLogger(__name__)
+
 
 def step(
     v: Variable,
@@ -12,7 +14,6 @@ def step(
     top_edge: int,
     bottom_edge: int,
 ):
-    logger = logging.getLogger(__name__)
     for _dict in (pet_config.elasticity, pet_config.friction):
         for key in ("top", "bottom", "left", "right"):
             _dict[key] = _dict.get(key, 0)

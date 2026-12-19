@@ -10,11 +10,12 @@ from .common.state import state
 from .physics import step
 from .plugin_manager import PluginManager
 
+logger = logging.getLogger(__name__)
+
 
 class Window(QtWidgets.QWidget):
     def __init__(self):
         super().__init__()
-        self.logger = logging.getLogger(__name__)
         self.missing_movies = set()
         self.v = Variable(
             press_pos=QtCore.QPoint(),
@@ -33,7 +34,7 @@ class Window(QtWidgets.QWidget):
         for plugin_id in state.pet_config.load_plugin:
             for action in (self.plugin_manager.load, self.plugin_manager.init):
                 if not action(plugin_id):
-                    self.logger.warning(
+                    logger.warning(
                         state.translater.gt(
                             "log.window.plugin_failed",
                             "Plugin {id} failed to load or init",
@@ -59,7 +60,7 @@ class Window(QtWidgets.QWidget):
             )
         )
         if not icon_path:
-            self.logger.warning(
+            logger.warning(
                 state.translater.gt(
                     "log.window.icon_missing",
                     "Icon {icon} not found, and no default.gif",
@@ -95,7 +96,7 @@ class Window(QtWidgets.QWidget):
         warm_up_menu.grab()
         grabbed = time.perf_counter()
 
-        self.logger.debug(
+        logger.debug(
             state.translater.gt(
                 "log.window.warmup",
                 "Menu warm up: polish {polish}ms, sizeHint {size}ms, grab {grab}ms",
@@ -121,7 +122,7 @@ class Window(QtWidgets.QWidget):
         if not true_path or not os.path.exists(true_path):
             if movie_name not in self.missing_movies:
                 self.missing_movies.add(movie_name)
-                self.logger.warning(
+                logger.warning(
                     state.translater.gt(
                         "log.window.movie_missing",
                         "Movie {movie} not found",
@@ -156,7 +157,7 @@ class Window(QtWidgets.QWidget):
             self.plugin_manager.run_update()
         except Exception:
             self.main_timer.stop()
-            self.logger.exception(
+            logger.exception(
                 state.translater.gt(
                     "log.window.crash", "Main loop failed, timer stopped"
                 )
@@ -221,7 +222,7 @@ class Window(QtWidgets.QWidget):
         menu_generate(menu, menu_structure)
         elapsed = (time.perf_counter() - start) * 1000
         if elapsed > 100:
-            self.logger.warning(
+            logger.warning(
                 state.translater.gt(
                     "log.window.menu_slow",
                     "Menu built in {ms}ms with {count} plugins",
@@ -230,7 +231,7 @@ class Window(QtWidgets.QWidget):
                 )
             )
         try:
-            self.logger.debug(
+            logger.debug(
                 state.translater.gt(
                     "log.window.menu_open",
                     "Menu opened with {count} items",
@@ -239,13 +240,13 @@ class Window(QtWidgets.QWidget):
             )
             menu.exec_(event.globalPos())
         except Exception:
-            self.logger.exception(
+            logger.exception(
                 state.translater.gt("log.window.menu_failed", "Menu failed to show")
             )
 
     def closeEvent(self, event: QtGui.QCloseEvent):
         super().closeEvent(event)
-        self.logger.info(
+        logger.info(
             state.translater.gt(
                 "log.window.close",
                 "Window closed, pet {pet}",

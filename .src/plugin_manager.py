@@ -15,6 +15,8 @@ from .common.state import state
 if typing.TYPE_CHECKING:
     from .window import Window
 
+logger = logging.getLogger(__name__)
+
 
 class PluginModule(types.ModuleType):
     api: API
@@ -24,7 +26,6 @@ class PluginManager:
     def __init__(self, main_window: "Window"):
         self.plugins: typing.Dict[str, typing.Tuple[PluginModule, PluginData]] = {}
         self.main_window = main_window
-        self.logger = logging.getLogger(__name__)
 
     def load(self, plugin_id: str) -> bool:
         zip_file = None
@@ -43,7 +44,7 @@ class PluginManager:
                 UnicodeDecodeError,
                 TypeError,
             ):
-                self.logger.warning(
+                logger.warning(
                     state.translater.gt(
                         "log.plugin.source_failed",
                         "Plugin source {path} can not be opened",
@@ -67,7 +68,7 @@ class PluginManager:
                 UnicodeDecodeError,
                 TypeError,
             ):
-                    self.logger.warning(
+                    logger.warning(
                         state.translater.gt(
                             "log.plugin.source_failed",
                             "Plugin source {path} can not be opened",
@@ -76,7 +77,7 @@ class PluginManager:
                     )
                     continue
             if zip_file is None:
-                self.logger.debug(
+                logger.debug(
                     state.translater.gt(
                         "log.plugin.not_found",
                         "Plugin {id} not found after scanning {count} zips",
@@ -86,7 +87,7 @@ class PluginManager:
                 )
                 return False
         if not (state.pet_config.id in config.allow_load or "*" in config.allow_load):
-            self.logger.debug(
+            logger.debug(
                 state.translater.gt(
                     "log.plugin.denied",
                     "Plugin {id} refused: allow list {allow}, current pet {pet}",
@@ -98,7 +99,7 @@ class PluginManager:
             zip_file.close()
             return False
         if VERSION not in config.version:
-            self.logger.warning(
+            logger.warning(
                 state.translater.gt(
                     "log.plugin.version",
                     "Plugin {id} version mismatch: engine {engine}, supported {supported}",
@@ -118,7 +119,7 @@ class PluginManager:
                 modules=[],
             ),
         )
-        self.logger.info(
+        logger.info(
             state.translater.gt(
                 "log.plugin.loaded",
                 "Plugin {id} loaded ({name}, enter {enter})",
@@ -132,7 +133,7 @@ class PluginManager:
     def unload(self, plugin_id: str) -> bool:
         plugin = self.get_plugin(plugin_id)
         if plugin is None:
-            self.logger.debug(
+            logger.debug(
                 state.translater.gt(
                     "log.plugin.unload_missing",
                     "Can not unload plugin {id}, not found",
@@ -147,7 +148,7 @@ class PluginManager:
                 try:
                     plugin_module.destroy()
                 except Exception:
-                    self.logger.exception(
+                    logger.exception(
                         state.translater.gt(
                             "log.plugin.destroy_failed",
                             "Plugin {id} destroy failed",
@@ -165,7 +166,7 @@ class PluginManager:
         for module in plugin_data.modules:
             sys.modules.pop(module, None)
         self.plugins.pop(plugin_id, None)
-        self.logger.info(
+        logger.info(
             state.translater.gt(
                 "log.plugin.unloaded",
                 "Plugin {id} unloaded, {count} modules cleaned",
@@ -178,7 +179,7 @@ class PluginManager:
     def reload(self, plugin_id: str) -> bool:
         for action in (self.unload, self.load, self.init):
             if not action(plugin_id):
-                self.logger.warning(
+                logger.warning(
                     state.translater.gt(
                         "log.plugin.reload_failed",
                         "Plugin {id} reload failed at {step}",
@@ -187,7 +188,7 @@ class PluginManager:
                     )
                 )
                 return False
-        self.logger.info(
+        logger.info(
             state.translater.gt(
                 "log.plugin.reload_ok", "Plugin {id} reloaded", id=plugin_id
             )
@@ -202,7 +203,7 @@ class PluginManager:
     def init(self, plugin_id: str, key: typing.Union[str, None] = None) -> bool:
         plugin = self.get_plugin(plugin_id)
         if plugin is None:
-            self.logger.debug(
+            logger.debug(
                 state.translater.gt(
                     "log.plugin.init_missing",
                     "Can not init plugin {id}, not found",
@@ -232,7 +233,7 @@ class PluginManager:
                 plugin_module.__dict__,
             )
         except Exception:
-            self.logger.exception(
+            logger.exception(
                 state.translater.gt(
                     "log.plugin.enter_failed",
                     "Plugin {id} entry {enter} failed",
@@ -242,7 +243,7 @@ class PluginManager:
             )
             return False
         self.plugins[plugin_id] = (plugin_module, self.plugins[plugin_id][1])
-        self.logger.info(
+        logger.info(
             state.translater.gt(
                 "log.plugin.inited",
                 "Plugin {id} initialized with {count} modules",
@@ -263,7 +264,7 @@ class PluginManager:
                         item.func()
                     except Exception:
                         plugin.api.update_func.remove(item)
-                        self.logger.exception(
+                        logger.exception(
                             state.translater.gt(
                                 "log.plugin.update_failed",
                                 "Plugin {id} update callback failed and was removed",
@@ -277,7 +278,7 @@ class PluginManager:
             return
         items = getattr(plugin[0].api, "menu_structure", [])
         if not items:
-            self.logger.debug(
+            logger.debug(
                 state.translater.gt(
                     "log.plugin.menu_missing",
                     "Plugin {id} has no menu_structure",

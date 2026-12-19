@@ -14,9 +14,10 @@ from .window import Window
 
 DATA_DIR = os.path.abspath("data")
 
+logger = logging.getLogger(__name__)
+
 
 def load() -> bool:
-    logger = logging.getLogger(__name__)
     state.translater = Translater({}, "en-us")
 
     setting_path = os.path.join(DATA_DIR, "setting.json")

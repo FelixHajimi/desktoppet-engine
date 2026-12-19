@@ -7,6 +7,8 @@ from qtpy import QtCore
 
 VERSION = "pre-0.0"
 
+logger = logging.getLogger(__name__)
+
 
 @dataclass
 class Setting:
@@ -69,7 +71,7 @@ class Translater:
         if key not in self.text_map:
             if key not in self.missing_keys:
                 self.missing_keys.add(key)
-                logging.getLogger(__name__).debug(
+                logger.debug(
                     self.get_text(
                         "log.translater.missing",
                         "Missing translation key: {name}",

@@ -16,6 +16,7 @@ if typing.TYPE_CHECKING:
     from .window import Window
 
 import_files: typing.Dict[typing.Tuple[str, str], typing.Dict[str, typing.Any]] = {}
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -76,7 +77,7 @@ class API:
         if plugin_id not in self.plugin_manager.plugins and not (
             self.plugin_manager.load(plugin_id)
         ):
-            logging.getLogger(__name__).warning(
+            logger.warning(
                 state.translater.gt(
                     "log.plugin.import_failed",
                     "Can not import {key} from plugin {id}, plugin is not available",
@@ -91,7 +92,7 @@ class API:
             ) as source:
                 code = source.read()
         except (KeyError, zipfile.BadZipFile, OSError):
-            logging.getLogger(__name__).warning(
+            logger.warning(
                 state.translater.gt(
                     "log.plugin.import_missing",
                     "Plugin {id} has no library {key}",
@@ -107,7 +108,7 @@ class API:
             exec(code, namespace)
             import_files[(plugin_id, key)] = namespace
             _dict.update(namespace)
-        logging.getLogger(__name__).debug(
+        logger.debug(
             state.translater.gt(
                 "log.api.import_ok",
                 "Imported {lib} from plugin {id}",
@@ -119,7 +120,6 @@ class API:
 
     def restart(self):
         def _exec():
-            logger = logging.getLogger(__name__)
             try:
                 with open(state.dir_path.setting, encoding="utf-8") as f:
                     state.setting = Setting(**json.load(f))
