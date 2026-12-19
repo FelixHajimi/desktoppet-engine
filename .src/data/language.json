@@ -158,6 +158,22 @@
         "zh-cn": "桌宠{pet} 需要版本{supported},引擎是{engine}",
         "en-us": "Pet {pet} needs version {supported}, engine is {engine}"
     },
+    "log.api.residue_plugin": {
+        "zh-cn": "插件{id} 卸载后仍残留,已强制移除",
+        "en-us": "Plugin {id} remained after unload, removing it"
+    },
+    "log.api.residue_module": {
+        "zh-cn": "模块{name} 仍留在sys.modules,已移除",
+        "en-us": "Module {name} remained in sys.modules, removing it"
+    },
+    "log.api.residue_import": {
+        "zh-cn": "导入缓存{id}.{lib} 仍残留,已移除",
+        "en-us": "Import cache of {id}.{lib} remained, removing it"
+    },
+    "log.api.resource_mixed": {
+        "zh-cn": "桌宠资源目录{pet} 与全局资源目录{global_dir} 重叠",
+        "en-us": "Pet resource {pet} overlaps global resource {global_dir}"
+    },
     "log.api.restart_setting_failed": {
         "zh-cn": "无法读取设置{path}:{error}",
         "en-us": "Can not read setting {path}: {error}"

@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import sys
 import typing
 import zipfile
 from dataclasses import dataclass
@@ -13,10 +14,69 @@ from .common.modules import VERSION, PetConfig, Setting, Translater
 from .common.state import state
 
 if typing.TYPE_CHECKING:
+    from .plugin_manager import PluginManager
     from .window import Window
 
 import_files: typing.Dict[typing.Tuple[str, str], typing.Dict[str, typing.Any]] = {}
 logger = logging.getLogger(__name__)
+
+
+def purge_residue(plugin_manager: "PluginManager") -> None:
+    for plugin_id in list(plugin_manager.plugins):
+        logger.warning(
+            state.translater.gt(
+                "log.api.residue_plugin",
+                "Plugin {id} remained after unload, removing it",
+                id=plugin_id,
+            )
+        )
+        plugin_manager.unload(plugin_id)
+    for name in list(sys.modules):
+        if name.startswith("plugin_"):
+            logger.warning(
+                state.translater.gt(
+                    "log.api.residue_module",
+                    "Module {name} remained in sys.modules, removing it",
+                    name=name,
+                )
+            )
+            sys.modules.pop(name, None)
+    for plugin_id, key in list(import_files):
+        if plugin_id not in plugin_manager.plugins:
+            logger.warning(
+                state.translater.gt(
+                    "log.api.residue_import",
+                    "Import cache of {id}.{lib} remained, removing it",
+                    id=plugin_id,
+                    lib=key,
+                )
+            )
+            import_files.pop((plugin_id, key), None)
+
+
+def check_resource_paths() -> None:
+    pet_dir = os.path.normpath(state.dir_path.pet[0])
+    pet_resource_dir = os.path.normpath(state.dir_path.pet[1].resource[0])
+    global_resource_dir = os.path.normpath(state.dir_path.resource[0])
+    try:
+        inside_pet = os.path.commonpath([pet_resource_dir, pet_dir]) == pet_dir
+        inside_global = (
+            os.path.commonpath([pet_resource_dir, global_resource_dir])
+            == global_resource_dir
+        )
+    except ValueError:
+        inside_pet = False
+        inside_global = False
+    if inside_pet and not inside_global:
+        return
+    logger.warning(
+        state.translater.gt(
+            "log.api.resource_mixed",
+            "Pet resource {pet} overlaps global resource {global_dir}",
+            pet=pet_resource_dir,
+            global_dir=global_resource_dir,
+        )
+    )
 
 
 @dataclass
@@ -215,6 +275,7 @@ class API:
                 break
             else:
                 return
+            check_resource_paths()
             try:
                 with open(state.dir_path.language, encoding="utf-8") as f:
                     state.translater = Translater(json.load(f), state.setting.language)
@@ -233,6 +294,7 @@ class API:
             old_window.movie.stop()
             for plugin_id in list(old_window.plugin_manager.plugins):
                 old_window.plugin_manager.unload(plugin_id)
+            purge_residue(old_window.plugin_manager)
 
             from . import init
             from .window import Window
