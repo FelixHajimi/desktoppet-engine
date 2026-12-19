@@ -5,14 +5,15 @@ import typing
 import zipfile
 from dataclasses import dataclass
 
+from qtpy import QtCore
+
 from .common.dir import Image, Pet, Resource
 from .common.menu import ContainerItem, ContainerItemHead, ElementItem, MenuStructure
-from .common.modules import PetConfig, Setting, Translater
+from .common.modules import VERSION, PetConfig, Setting, Translater
 from .common.state import state
 
 if typing.TYPE_CHECKING:
     from .window import Window
-
 
 import_files: typing.Dict[typing.Tuple[str, str], typing.Dict[str, typing.Any]] = {}
 
@@ -70,20 +71,22 @@ class API:
         self.main_window = main_window
 
     def import_from(
-        self, id: str, key: str, _dict: typing.Dict[str, typing.Any]
+        self, plugin_id: str, key: str, _dict: typing.Dict[str, typing.Any]
     ) -> bool:
-        if id not in self.plugin_manager.plugins and not self.plugin_manager.load(id):
+        if plugin_id not in self.plugin_manager.plugins and not (
+            self.plugin_manager.load(plugin_id)
+        ):
             logging.getLogger(__name__).warning(
                 state.translater.gt(
                     "log.plugin.import_failed",
                     "Can not import {key} from plugin {id}, plugin is not available",
                     key=key,
-                    id=id,
+                    id=plugin_id,
                 )
             )
             return False
         try:
-            with self.plugin_manager.plugins[id][1].zip_file.open(
+            with self.plugin_manager.plugins[plugin_id][1].zip_file.open(
                 f"{key}.py"
             ) as source:
                 code = source.read()
@@ -93,91 +96,165 @@ class API:
                     "log.plugin.import_missing",
                     "Plugin {id} has no library {key}",
                     key=key,
-                    id=id,
+                    id=plugin_id,
                 )
             )
             return False
-        if (id, key) in import_files:
-            _dict.update(import_files[(id, key)])
+        if (plugin_id, key) in import_files:
+            _dict.update(import_files[(plugin_id, key)])
         else:
             namespace = {}
             exec(code, namespace)
-            import_files[(id, key)] = namespace
+            import_files[(plugin_id, key)] = namespace
             _dict.update(namespace)
         logging.getLogger(__name__).debug(
             state.translater.gt(
                 "log.api.import_ok",
                 "Imported {lib} from plugin {id}",
                 lib=key,
-                id=id,
+                id=plugin_id,
             )
         )
         return True
 
     def restart(self):
-        logger = logging.getLogger(__name__)
-        self.main_window.main_timer.stop()
-        self.main_window.movie.stop()
-        self.main_window.close()
-        self.main_window.deleteLater()
-
-        with open(state.dir_path.setting, encoding="utf-8") as f:
-            state.setting = Setting(**json.load(f))
-
-        for pet in os.listdir("data/pets"):
-            with open(f"data/pets/{pet}/config.json", encoding="utf-8") as f:
-                content = json.load(f)
-            if content["id"] != state.setting.load_pet:
-                continue
-            state.pet_config = PetConfig(**content)
-            pet_dir = os.path.abspath(f"data/pets/{pet}/")
-            pet_plugin_dir = os.path.join(pet_dir, "plugin")
-            pet_resource_dir = os.path.join(pet_dir, "resource")
-            pet_image_dir = os.path.join(pet_resource_dir, "image")
-            pet_image = {
-                path: os.path.join(pet_image_dir, path)
-                for path in os.listdir(pet_image_dir)
-            }
-            state.dir_path.pet = (
-                pet_dir,
-                Pet(
-                    plugin=(
-                        pet_plugin_dir,
-                        [
-                            os.path.join(pet_plugin_dir, path)
-                            for path in os.listdir(pet_plugin_dir)
-                            if path.endswith(".zip")
-                        ],
-                    ),
-                    resource=(
-                        pet_resource_dir,
-                        Resource(
-                            image=(
-                                pet_image_dir,
-                                Image(icon=pet_image, movie=pet_image),
+        def _exec():
+            logger = logging.getLogger(__name__)
+            try:
+                with open(state.dir_path.setting, encoding="utf-8") as f:
+                    state.setting = Setting(**json.load(f))
+            except (OSError, ValueError, TypeError) as error:
+                logger.warning(
+                    state.translater.gt(
+                        "log.api.restart_setting_failed",
+                        "Can not read setting {path}: {error}",
+                        path=os.path.basename(state.dir_path.setting),
+                        error=error,
+                    )
+                )
+                return
+            pets_dir = os.path.dirname(state.dir_path.pet[0])
+            try:
+                pet_folders = os.listdir(pets_dir)
+            except OSError as error:
+                logger.warning(
+                    state.translater.gt(
+                        "log.api.restart_pets_failed",
+                        "Can not list pets in {path}: {error}",
+                        path=pets_dir,
+                        error=error,
+                    )
+                )
+                return
+            for pet_folder in pet_folders:
+                pet_dir = os.path.abspath(os.path.join(pets_dir, pet_folder))
+                try:
+                    with open(
+                        os.path.join(pet_dir, "config.json"),
+                        encoding="utf-8",
+                    ) as f:
+                        content = json.load(f)
+                    if content.get("id") != state.setting.load_pet:
+                        continue
+                    pet_config = PetConfig(**content)
+                    if VERSION not in pet_config.version:
+                        logger.warning(
+                            state.translater.gt(
+                                "log.pet.version",
+                                "Pet {pet} needs version {supported}, engine is {engine}",
+                                pet=pet_config.id,
+                                supported=pet_config.version,
+                                engine=VERSION,
                             )
+                        )
+                        continue
+                    pet_plugin_dir = os.path.join(pet_dir, "plugin")
+                    pet_resource_dir = os.path.join(pet_dir, "resource")
+                    pet_image_dir = os.path.join(pet_resource_dir, "image")
+                    pet_image = {
+                        path: os.path.join(pet_image_dir, path)
+                        for path in os.listdir(pet_image_dir)
+                    }
+                    pet_path = Pet(
+                        plugin=(
+                            pet_plugin_dir,
+                            [
+                                os.path.join(pet_plugin_dir, path)
+                                for path in os.listdir(pet_plugin_dir)
+                                if path.endswith(".zip")
+                            ],
                         ),
-                    ),
-                    config=os.path.abspath(f"data/pets/{pet}/config.json"),
-                ),
+                        resource=(
+                            pet_resource_dir,
+                            Resource(
+                                image=(
+                                    pet_image_dir,
+                                    Image(icon=pet_image, movie=pet_image),
+                                )
+                            ),
+                        ),
+                        config=os.path.abspath(os.path.join(pet_dir, "config.json")),
+                    )
+                    state.pet_config = pet_config
+                    state.dir_path.pet = (pet_dir, pet_path)
+                except (OSError, ValueError, TypeError, KeyError) as error:
+                    logger.warning(
+                        state.translater.gt(
+                            "log.api.restart_pet_failed",
+                            "Skip pet {pet}: {error}",
+                            pet=pet_folder,
+                            error=error,
+                        )
+                    )
+                    continue
+                break
+            else:
+                return
+            try:
+                with open(state.dir_path.language, encoding="utf-8") as f:
+                    state.translater = Translater(json.load(f), state.setting.language)
+            except (OSError, ValueError, TypeError) as error:
+                logger.warning(
+                    state.translater.gt(
+                        "log.api.restart_language_failed",
+                        "Can not read language file: {error}",
+                        error=error,
+                    )
+                )
+                return
+
+            old_window = self.main_window
+            old_window.main_timer.stop()
+            old_window.movie.stop()
+            for plugin_id in list(old_window.plugin_manager.plugins):
+                old_window.plugin_manager.unload(plugin_id)
+
+            from . import init
+            from .window import Window
+
+            try:
+                new_window = Window()
+            except Exception:
+                logger.exception(
+                    state.translater.gt(
+                        "log.api.restart_window_failed",
+                        "Can not build the new window",
+                    )
+                )
+                old_window.main_timer.start(20)
+                return
+            init.window = new_window
+            self.main_window = new_window
+            new_window.show()
+            old_window.close()
+            old_window.deleteLater()
+            logger.info(
+                state.translater.gt(
+                    "log.api.restart_done",
+                    "Soft restart done, pet {pet}, language {language}",
+                    pet=state.pet_config.id,
+                    language=state.setting.language,
+                )
             )
-            break
 
-        with open(state.dir_path.language, encoding="utf-8") as f:
-            state.translater = Translater(json.load(f), state.setting.language)
-
-        from . import init
-        from .window import Window
-
-        init.window = Window()
-        init.window.show()
-        logger.info(
-            state.translater.gt(
-                "log.api.restart_done",
-                "Soft restart done, pet {pet}, language {language}",
-                pet=state.pet_config.id,
-                language=state.setting.language,
-            )
-        )
-        
-        self.main_window = init.window
+        QtCore.QTimer.singleShot(0, _exec)

@@ -134,6 +134,50 @@
         "zh-cn": "从插件{id} 导入{lib} 成功",
         "en-us": "Imported{lib} from plugin{id}"
     },
+    "log.init.setting_failed": {
+        "zh-cn": "无法读取设置{path}:{error}",
+        "en-us": "Can not read setting {path}: {error}"
+    },
+    "log.init.language_failed": {
+        "zh-cn": "无法读取语言文件{path}:{error}",
+        "en-us": "Can not read language file {path}: {error}"
+    },
+    "log.init.pets_failed": {
+        "zh-cn": "无法读取桌宠目录{path}:{error}",
+        "en-us": "Can not list pets in {path}: {error}"
+    },
+    "log.init.pet_failed": {
+        "zh-cn": "跳过桌宠{pet}:{error}",
+        "en-us": "Skip pet {pet}: {error}"
+    },
+    "log.init.pet_missing": {
+        "zh-cn": "找不到桌宠{pet}",
+        "en-us": "Can not find pet {pet}"
+    },
+    "log.pet.version": {
+        "zh-cn": "桌宠{pet} 需要版本{supported},引擎是{engine}",
+        "en-us": "Pet {pet} needs version {supported}, engine is {engine}"
+    },
+    "log.api.restart_setting_failed": {
+        "zh-cn": "无法读取设置{path}:{error}",
+        "en-us": "Can not read setting {path}: {error}"
+    },
+    "log.api.restart_pets_failed": {
+        "zh-cn": "无法读取桌宠目录{path}:{error}",
+        "en-us": "Can not list pets in {path}: {error}"
+    },
+    "log.api.restart_pet_failed": {
+        "zh-cn": "跳过桌宠{pet}:{error}",
+        "en-us": "Skip pet {pet}: {error}"
+    },
+    "log.api.restart_language_failed": {
+        "zh-cn": "无法读取语言文件:{error}",
+        "en-us": "Can not read language file: {error}"
+    },
+    "log.api.restart_window_failed": {
+        "zh-cn": "重建窗口失败",
+        "en-us": "Can not build the new window"
+    },
     "log.api.restart_done": {
         "zh-cn": "软重启完成,桌宠{pet} ,语言{language}",
         "en-us": "Soft restart done, pet{pet}, language{language}"

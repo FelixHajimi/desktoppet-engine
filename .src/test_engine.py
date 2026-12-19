@@ -150,11 +150,11 @@ class PluginManagerTest(unittest.TestCase):
         self.window.plugin_manager = self.manager
 
     def tearDown(self):
-        for id, plugin in list(self.manager.plugins.items()):
+        for plugin_id, plugin in list(self.manager.plugins.items()):
             if plugin[1] is None:
-                self.manager.plugins.pop(id, None)
+                self.manager.plugins.pop(plugin_id, None)
                 continue
-            self.manager.unload(id)
+            self.manager.unload(plugin_id)
         self.temp_dir.cleanup()
 
     def test_unload_cleans_sys_modules(self):

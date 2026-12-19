@@ -30,17 +30,17 @@ class Window(QtWidgets.QWidget):
         ]
 
         self.plugin_manager = PluginManager(self)
-        for id in state.pet_config.load_plugin:
+        for plugin_id in state.pet_config.load_plugin:
             for action in (self.plugin_manager.load, self.plugin_manager.init):
-                if not action(id):
+                if not action(plugin_id):
                     self.logger.warning(
                         state.translater.gt(
                             "log.window.plugin_failed",
                             "Plugin {id} failed to load or init",
-                            id=id,
+                            id=plugin_id,
                         )
                     )
-                    self.plugin_manager.unload(id)
+                    self.plugin_manager.unload(plugin_id)
                     break
 
         self.setWindowFlags(
@@ -107,25 +107,25 @@ class Window(QtWidgets.QWidget):
 
         warm_up_menu.deleteLater()
 
-    def load_movie(self, id: str):
+    def load_movie(self, movie_name: str):
         pet_image = state.dir_path.pet[1].resource[1].image[1]
         global_movie = state.dir_path.resource[1].image[1].movie
         true_path = (
-            pet_image.movie.get(id)
-            if id in pet_image.movie
+            pet_image.movie.get(movie_name)
+            if movie_name in pet_image.movie
             else global_movie.get(
-                id,
+                movie_name,
                 global_movie.get("default.gif"),
             )
         )
         if not true_path or not os.path.exists(true_path):
-            if id not in self.missing_movies:
-                self.missing_movies.add(id)
+            if movie_name not in self.missing_movies:
+                self.missing_movies.add(movie_name)
                 self.logger.warning(
                     state.translater.gt(
                         "log.window.movie_missing",
                         "Movie {movie} not found",
-                        movie=id,
+                        movie=movie_name,
                     )
                 )
             return
@@ -214,8 +214,8 @@ class Window(QtWidgets.QWidget):
                 ),
             ),
         ]
-        for id in self.plugin_manager.plugins:
-            self.plugin_manager.join_menu_structure(id, menu_structure)
+        for plugin_id in self.plugin_manager.plugins:
+            self.plugin_manager.join_menu_structure(plugin_id, menu_structure)
         start = time.perf_counter()
         menu = QtWidgets.QMenu()
         menu_generate(menu, menu_structure)
