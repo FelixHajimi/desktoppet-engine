@@ -217,7 +217,7 @@ class Core:
             Get the (module, data) pair by id, use default if the plugin is missing
             """
 
-        def init(self, plugin_id: str, key: typing.Union[str, None] = None) -> bool:
+        def init(self, plugin_id: str, key: typing.Optional[str] = None) -> bool:
             """
             Initialization the plugin
             """
@@ -275,30 +275,38 @@ class API:
     bottom_edge: int
 
     # Callable
-    translater: Core.Translater
+    T: Core.Translater
 
     # Classes
     classes: Core.Classes
     main_window: Core.MainWindow
 
-    def import_from(
-        self, plugin_id: str, key: str, namespace: typing.Dict[str, typing.Any]
+    def import_to(
+        self,
+        to_plugin_id: str,
+        to_key: str,
+        import_list: typing.Optional[typing.List[typing.Tuple[str, str]]] = None,
     ) -> bool: ...
     def restart(self): ...
 
 
-api: API
+if typing.TYPE_CHECKING:
+    api: API = API()
 
 
-def destroy():
+def destroy(namespace: typing.Optional[typing.Dict[str, typing.Any]] = None):
     """
     It is usually used to close the plugin and destroy the plugin's properties and methods
     """
+    if namespace is None:
+        namespace = globals()
     for item in _menu_items:
         item.destroy()
     _menu_items.clear()
-    for widget in QtWidgets.QApplication.topLevelWidgets():
-        widget.close()
+    if "api" in namespace:
+        for widget in QtWidgets.QApplication.topLevelWidgets():
+            if widget is not namespace["api"].main_window:
+                widget.close()
 
 
 # Commonly used when destroying

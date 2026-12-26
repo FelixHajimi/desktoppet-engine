@@ -5,9 +5,44 @@ from dataclasses import dataclass
 
 from qtpy import QtCore
 
+if typing.TYPE_CHECKING:
+    from ..api import API
+
 VERSION = "pre-0.0"
 
-logger = logging.getLogger(__name__)
+
+class Logger:
+    def __init__(self, logger: logging.Logger):
+        self.logger = logger
+
+    def d(self, message: str):
+        """debug"""
+        self.logger.debug(message)
+
+    def i(self, message: str):
+        """info"""
+        self.logger.info(message)
+
+    def w(self, message: str):
+        """warning"""
+        self.logger.warning(message)
+
+    def e(self, message: str):
+        """error"""
+        self.logger.error(message)
+
+    def warp(
+        self,
+        kind: typing.Callable,
+        translaer: "Translater",
+        key: str,
+        fallback: typing.Optional[str],
+        **kwargs,
+    ):
+        kind(translaer.gt(key, fallback=fallback, **kwargs))
+
+
+L = Logger(logging.getLogger(__name__))
 
 
 @dataclass
@@ -48,32 +83,60 @@ class PluginData:
     config: PluginConfig
     zip_file: zipfile.ZipFile
     modules: typing.List[str]
+    api: typing.Optional["API"]
 
 
 class Translater:
     def __init__(
-        self, text_map: typing.Dict[str, typing.Dict[str, typing.Any]], language: str
+        self,
+        text_map: typing.Dict[str, typing.Dict[str, typing.Any]],
+        fallback_map: typing.Dict[str, typing.Any],
+        language: str,
     ):
         self.missing_keys: typing.Set[str] = set()
         self.text_map = text_map
+        self.fallback_map = fallback_map
         self.language = language
-        
+
         self.ffi = self.find_from_item
         self.ffm = self.find_from_map
         self.gt = self.get_text
 
+    def configure(
+        self,
+        text_map: typing.Dict[str, typing.Dict[str, typing.Any]],
+        fallback_map: typing.Dict[str, typing.Any],
+        language: str,
+    ):
+        self.missing_keys = set()
+        self.text_map = text_map
+        self.fallback_map = fallback_map
+        self.language = language
+
     def find_from_item(
-        self, item: typing.Dict[str, str], fallback: typing.Any = ""
+        self, item: typing.Dict[str, str], fallback: typing.Any = None
     ) -> typing.Any:
         return item.get(self.language, item.get("en-us", fallback))
 
-    def find_from_map(self, key: str, fallback: typing.Any = "") -> typing.Any:
+    def find_from_map(self, key: str, fallback: typing.Any = None) -> typing.Any:
+        if fallback is None:
+            try:
+                fallback = self.fallback_map[key]
+            except KeyError:
+                L.w(
+                    self.get_text(
+                        "lg.t.fb_miss",
+                        "Fallback text missing for {name}",
+                        name=key,
+                    )
+                )
+                fallback = f"[missing:{key}]"
         if key not in self.text_map:
             if key not in self.missing_keys:
                 self.missing_keys.add(key)
-                logger.debug(
+                L.d(
                     self.get_text(
-                        "log.translater.missing",
+                        "lg.t.miss",
                         "Missing translation key: {name}",
                         name=key,
                     )
@@ -81,7 +144,9 @@ class Translater:
             return fallback
         return self.ffi(self.text_map[key], fallback)
 
-    def get_text(self, key: str, fallback: str = "", **kwargs: typing.Any) -> str:
+    def get_text(
+        self, key: str, fallback: typing.Optional[str] = None, **kwargs: typing.Any
+    ) -> str:
         text = str(self.ffm(key, fallback))
         return text.format(**kwargs) if kwargs else text
 

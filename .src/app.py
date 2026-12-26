@@ -12,20 +12,20 @@ dir_generate(
             "resource": {"image": {"icon": {}, "movie": {}}},
             "language.json": "{}",
             "setting.json": '{"load_pet": "test", "language": "en-us"}',
-        },
+        }
     },
 )
 from .common.state import state
-from .init import app, window
+from .init import app, main_window
 
-window.show()
-state.logger.info(state.translater.gt("log.app.running", "Entering the event loop"))
+T = state.translater
+
+main_window.show()
+state.logger.info(T.gt("lg.app.run"))
 try:
-    code = app.exec()
+    exit_code = app.exec()
 except Exception:
-    state.logger.exception(state.translater.gt("log.app.crash", "Uncaught exception"))
+    state.logger.exception(T.gt("lg.app.crash"))
     raise
-state.logger.info(
-    state.translater.gt("log.app.exit", "Exited with code {code}", code=code)
-)
-sys.exit(code)
+state.logger.info(T.gt("lg.app.exit", code=exit_code))
+sys.exit(exit_code)

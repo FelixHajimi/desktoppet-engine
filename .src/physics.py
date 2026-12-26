@@ -1,9 +1,10 @@
 import logging
 
-from .common.modules import PetConfig, Variable
+from .common.modules import Logger, PetConfig, Variable
 from .common.state import state
 
-logger = logging.getLogger(__name__)
+L = Logger(logging.getLogger(__name__))
+T = state.translater
 
 
 def step(
@@ -62,13 +63,6 @@ def step(
     if not all(
         abs(value) != float("inf") for value in list(v.position) + list(v.motion)
     ):
-        logger.error(
-            state.translater.gt(
-                "log.physics.invalid",
-                "Invalid physics value: position {position}, motion {motion}, reset",
-                position=v.position,
-                motion=v.motion,
-            )
-        )
+        L.e(T.gt("lg.ph.bad", position=v.position, motion=v.motion))
         v.position = [0, 0]
         v.motion = [0, 0]

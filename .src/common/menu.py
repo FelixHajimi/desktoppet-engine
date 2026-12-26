@@ -4,9 +4,11 @@ from dataclasses import dataclass
 
 from qtpy import QtGui, QtWidgets
 
+from .modules import Logger
 from .state import state
 
-logger = logging.getLogger(__name__)
+L = Logger(logging.getLogger(__name__))
+T = state.translater
 
 
 @dataclass
@@ -49,18 +51,6 @@ def menu_generate(master: QtWidgets.QMenu, structure: MenuStructure):
             elif item.kind == "-":
                 master.addSeparator()
             else:
-                logger.warning(
-                    state.translater.gt(
-                        "log.menu.unknown",
-                        "Unrecognized item in menu structure: {item}",
-                        item=item.kind,
-                    )
-                )
+                L.w(T.gt("lg.mn.unk", item=item.kind))
         else:
-            logger.warning(
-                state.translater.gt(
-                    "log.menu.unknown",
-                    "Unrecognized item in menu structure: {item}",
-                    item=item,
-                )
-            )
+            L.w(T.gt("lg.mn.unk", item=item))

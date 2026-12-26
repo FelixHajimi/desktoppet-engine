@@ -5,12 +5,13 @@ import time
 from qtpy import QtCore, QtGui, QtWidgets
 
 from .common.menu import ElementItem, MenuStructure, menu_generate
-from .common.modules import Variable
+from .common.modules import Logger, Variable
 from .common.state import state
 from .physics import step
 from .plugin_manager import PluginManager
 
-logger = logging.getLogger(__name__)
+L = Logger(logging.getLogger(__name__))
+T = state.translater
 
 
 class Window(QtWidgets.QWidget):
@@ -34,13 +35,7 @@ class Window(QtWidgets.QWidget):
         for plugin_id in state.pet_config.load_plugin:
             for action in (self.plugin_manager.load, self.plugin_manager.init):
                 if not action(plugin_id):
-                    logger.warning(
-                        state.translater.gt(
-                            "log.window.plugin_failed",
-                            "Plugin {id} failed to load or init",
-                            id=plugin_id,
-                        )
-                    )
+                    L.w(T.gt("lg.w.p_fail", id=plugin_id))
                     self.plugin_manager.unload(plugin_id)
                     break
 
@@ -54,19 +49,10 @@ class Window(QtWidgets.QWidget):
         icon_path = (
             pet_image.icon.get(state.pet_config.icon)
             if state.pet_config.icon in pet_image.icon
-            else global_icon.get(
-                state.pet_config.icon,
-                global_icon.get("default.gif"),
-            )
+            else global_icon.get(state.pet_config.icon, global_icon.get("default.gif"))
         )
         if not icon_path:
-            logger.warning(
-                state.translater.gt(
-                    "log.window.icon_missing",
-                    "Icon {icon} not found, and no default.gif",
-                    icon=state.pet_config.icon,
-                )
-            )
+            L.w(T.gt("lg.w.icon_miss", icon=state.pet_config.icon))
         self.setWindowIcon(QtGui.QIcon(icon_path))
         self.setWindowTitle(state.pet_config.name)
 
@@ -96,10 +82,9 @@ class Window(QtWidgets.QWidget):
         warm_up_menu.grab()
         grabbed = time.perf_counter()
 
-        logger.debug(
-            state.translater.gt(
-                "log.window.warmup",
-                "Menu warm up: polish {polish}ms, sizeHint {size}ms, grab {grab}ms",
+        L.d(
+            T.gt(
+                "lg.w.warm",
                 polish=round((polished - start) * 1000, 2),
                 size=round((hinted - polished) * 1000, 2),
                 grab=round((grabbed - hinted) * 1000, 2),
@@ -114,21 +99,12 @@ class Window(QtWidgets.QWidget):
         true_path = (
             pet_image.movie.get(movie_name)
             if movie_name in pet_image.movie
-            else global_movie.get(
-                movie_name,
-                global_movie.get("default.gif"),
-            )
+            else global_movie.get(movie_name, global_movie.get("default.gif"))
         )
         if not true_path or not os.path.exists(true_path):
             if movie_name not in self.missing_movies:
                 self.missing_movies.add(movie_name)
-                logger.warning(
-                    state.translater.gt(
-                        "log.window.movie_missing",
-                        "Movie {movie} not found",
-                        movie=movie_name,
-                    )
-                )
+                L.w(T.gt("lg.w.movie_miss", movie=movie_name))
             return
         if self.movie.fileName() != true_path:
             self.movie.setFileName(true_path)
@@ -157,11 +133,7 @@ class Window(QtWidgets.QWidget):
             self.plugin_manager.run_update()
         except Exception:
             self.main_timer.stop()
-            logger.exception(
-                state.translater.gt(
-                    "log.window.crash", "Main loop failed, timer stopped"
-                )
-            )
+            L.logger.exception(T.gt("lg.w.crash"))
 
     def mousePressEvent(self, event: QtGui.QMouseEvent):
         super().mousePressEvent(event)
@@ -189,29 +161,37 @@ class Window(QtWidgets.QWidget):
     def contextMenuEvent(self, event):
         super().contextMenuEvent(event)
         pet_config = state.pet_config
-        translater = state.translater
         setting = state.setting
         menu_structure: MenuStructure = [
-            ElementItem("$", translater.gt("menu.exit", "Exit"), self.close),
+            ElementItem("$", T.gt("mn.exit"), self.close),
             ElementItem(
                 "$",
-                translater.gt("menu.about", "About"),
+                T.gt("mn.about"),
                 lambda: QtWidgets.QMessageBox.about(
                     self,
-                    f"{translater.gt('about.title', 'About')} {pet_config.name}",
-                    f"""
-{translater.gt("about.id", "ID")}: {pet_config.id}
-{translater.gt("about.name", "Name")}: {pet_config.name}
-{translater.gt("about.description", "Description")}: {pet_config.description.get(setting.language) or pet_config.description.get("en-us", "")}
-{translater.gt("about.author", "Author")}: {pet_config.author}
-{translater.gt("about.icon", "Icon")}: {pet_config.icon}
-{translater.gt("about.version", "Version")}: {pet_config.version}
-{translater.gt("about.pet_size", "Pet Size")}: {pet_config.pet_size}
-{translater.gt("about.load_plugin", "Load Plugin")}: {",".join(pet_config.load_plugin)}
-{translater.gt("about.acceleration", "Acceleration")}: x:{pet_config.acceleration[0]} y:{pet_config.acceleration[1]}
-{translater.gt("about.elasticity", "Elasticity")}: {translater.gt("direction.top", "top")}:{pet_config.elasticity["top"]} {translater.gt("direction.bottom", "bottom")}:{pet_config.elasticity["bottom"]} {translater.gt("direction.left", "left")}:{pet_config.elasticity["left"]} {translater.gt("direction.right", "right")}:{pet_config.elasticity["right"]}
-{translater.gt("about.friction", "Friction")}: {translater.gt("direction.top", "top")}:{pet_config.friction["top"]} {translater.gt("direction.bottom", "bottom")}:{pet_config.friction["bottom"]} {translater.gt("direction.left", "left")}:{pet_config.friction["left"]} {translater.gt("direction.right", "right")}:{pet_config.friction["right"]}
-""",
+                    f"{T.gt('ab.title')} {pet_config.name}",
+                    T.gt(
+                        "ab.text",
+                        id=pet_config.id,
+                        name=pet_config.name,
+                        desc=pet_config.description.get(setting.language)
+                        or pet_config.description.get("en-us", ""),
+                        author=pet_config.author,
+                        icon=pet_config.icon,
+                        ver=pet_config.version,
+                        size=pet_config.pet_size,
+                        plug=",".join(pet_config.load_plugin),
+                        acc_x=pet_config.acceleration[0],
+                        acc_y=pet_config.acceleration[1],
+                        ela_t=pet_config.elasticity["top"],
+                        ela_b=pet_config.elasticity["bottom"],
+                        ela_l=pet_config.elasticity["left"],
+                        ela_r=pet_config.elasticity["right"],
+                        fri_t=pet_config.friction["top"],
+                        fri_b=pet_config.friction["bottom"],
+                        fri_l=pet_config.friction["left"],
+                        fri_r=pet_config.friction["right"],
+                    ),
                 ),
             ),
         ]
@@ -222,34 +202,19 @@ class Window(QtWidgets.QWidget):
         menu_generate(menu, menu_structure)
         elapsed = (time.perf_counter() - start) * 1000
         if elapsed > 100:
-            logger.warning(
-                state.translater.gt(
-                    "log.window.menu_slow",
-                    "Menu built in {ms}ms with {count} plugins",
+            L.w(
+                T.gt(
+                    "lg.w.mn_slow",
                     ms=round(elapsed, 2),
                     count=len(pet_config.load_plugin),
                 )
             )
         try:
-            logger.debug(
-                state.translater.gt(
-                    "log.window.menu_open",
-                    "Menu opened with {count} items",
-                    count=len(menu.actions()),
-                )
-            )
+            L.d(T.gt("lg.w.mn_open", count=len(menu.actions())))
             menu.exec_(event.globalPos())
         except Exception:
-            logger.exception(
-                state.translater.gt("log.window.menu_failed", "Menu failed to show")
-            )
+            L.logger.exception(T.gt("lg.w.mn_fail"))
 
     def closeEvent(self, event: QtGui.QCloseEvent):
         super().closeEvent(event)
-        logger.info(
-            state.translater.gt(
-                "log.window.close",
-                "Window closed, pet {pet}",
-                pet=state.pet_config.id,
-            )
-        )
+        L.i(T.gt("lg.w.close", pet=state.pet_config.id))
