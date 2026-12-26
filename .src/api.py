@@ -110,16 +110,28 @@ class API:
 
     def import_to(
         self,
-        to_plugin_id: str,
-        to_key: str,
+        plugin_id: str,
+        key: str,
         import_list: typing.Optional[typing.List[typing.Tuple[str, str]]] = None,
     ) -> bool:
-        to_module = f"plugin_{to_plugin_id}.{to_key}"
+        to_module = f"plugin_{plugin_id}.{key}"
         if to_module in sys.modules:
             return True
-        if not self.plugin_manager.init(to_plugin_id, to_key, import_list):
+        if not self.plugin_manager.init(plugin_id, key, import_list):
             L.wx(T, "lg.a.imp_to_fail", id=self.plugin_id, to=to_module)
             return False
+        return True
+
+    def import_to_self(
+        self, plugin_id: str, key: str, namespace: typing.Dict[str, typing.Any]
+    ) -> bool:
+        if not self.import_to(plugin_id, key):
+            return False
+        module = sys.modules[f"plugin_{plugin_id}.{key}"]
+        for name, value in vars(module).items():
+            if name.startswith("__") or name == "api":
+                continue
+            namespace.setdefault(name, value)
         return True
 
     def restart(self):

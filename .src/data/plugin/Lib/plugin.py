@@ -287,6 +287,9 @@ class API:
         to_key: str,
         import_list: typing.Optional[typing.List[typing.Tuple[str, str]]] = None,
     ) -> bool: ...
+    def import_to_self(
+        self, plugin_id: str, key: str, namespace: typing.Dict[str, typing.Any]
+    ) -> bool: ...
     def restart(self): ...
 
 
