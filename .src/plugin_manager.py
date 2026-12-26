@@ -45,13 +45,7 @@ class PluginManager:
                 UnicodeDecodeError,
                 TypeError,
             ) as error:
-                L.w(
-                    T.gt(
-                        "lg.p.src_fail",
-                        path=os.path.basename(path),
-                        error=error,
-                    )
-                )
+                L.wx(T, "lg.p.src_fail", path=os.path.basename(path), error=error)
                 continue
         if zip_file is None:
             for path in state.dir_path.plugin[1]:
@@ -69,43 +63,23 @@ class PluginManager:
                     UnicodeDecodeError,
                     TypeError,
                 ) as error:
-                    L.w(
-                        T.gt(
-                            "lg.p.src_fail",
-                            path=os.path.basename(path),
-                            error=error,
-                        )
-                    )
+                    L.wx(T, "lg.p.src_fail", path=os.path.basename(path), error=error)
                     continue
             if zip_file is None:
-                L.d(
-                    T.gt(
-                        "lg.p.nf",
-                        id=plugin_id,
-                        count=len(state.dir_path.plugin[1]),
-                    )
-                )
+                L.dx(T, "lg.p.nf", id=plugin_id, count=len(state.dir_path.plugin[1]))
                 return False
         if not (state.pet_config.id in config.allow_load or "*" in config.allow_load):
-            L.d(
-                T.gt(
-                    "lg.p.deny",
-                    id=plugin_id,
-                    allow=config.allow_load,
-                    pet=state.pet_config.id,
-                )
+            L.dx(
+                T,
+                "lg.p.deny",
+                id=plugin_id,
+                allow=config.allow_load,
+                pet=state.pet_config.id,
             )
             zip_file.close()
             return False
         if VERSION not in config.version:
-            L.w(
-                T.gt(
-                    "lg.p.ver",
-                    id=plugin_id,
-                    engine=VERSION,
-                    supported=config.version,
-                )
-            )
+            L.wx(T, "lg.p.ver", id=plugin_id, engine=VERSION, supported=config.version)
             zip_file.close()
             return False
         self.plugins[plugin_id] = (
@@ -118,20 +92,19 @@ class PluginManager:
                 api=None,
             ),
         )
-        L.i(
-            T.gt(
-                "lg.p.ld_ok",
-                id=plugin_id,
-                name=config.name[state.setting.language],
-                enter=config.enter,
-            )
+        L.ix(
+            T,
+            "lg.p.ld_ok",
+            id=plugin_id,
+            name=config.name[state.setting.language],
+            enter=config.enter,
         )
         return True
 
     def unload(self, plugin_id: str) -> bool:
         plugin = self.get_plugin(plugin_id)
         if plugin is None:
-            L.d(T.gt("lg.p.ul_miss", id=plugin_id))
+            L.dx(T, "lg.p.ul_miss", id=plugin_id)
             return False
         plugin_module, plugin_data = plugin
 
@@ -152,15 +125,15 @@ class PluginManager:
         for module in plugin_data.modules:
             sys.modules.pop(module, None)
         self.plugins.pop(plugin_id, None)
-        L.i(T.gt("lg.p.ul_ok", id=plugin_id, count=len(plugin_data.modules)))
+        L.ix(T, "lg.p.ul_ok", id=plugin_id, count=len(plugin_data.modules))
         return True
 
     def reload(self, plugin_id: str) -> bool:
         for action in (self.unload, self.load, self.init):
             if not action(plugin_id):
-                L.w(T.gt("lg.p.rl_fail", id=plugin_id, step=action.__name__))
+                L.wx(T, "lg.p.rl_fail", id=plugin_id, step=action.__name__)
                 return False
-        L.i(T.gt("lg.p.rl_ok", id=plugin_id))
+        L.ix(T, "lg.p.rl_ok", id=plugin_id)
         return True
 
     def get_plugin(
@@ -176,7 +149,7 @@ class PluginManager:
     ) -> bool:
         plugin = self.get_plugin(plugin_id)
         if plugin is None:
-            L.d(T.gt("lg.p.init_miss", id=plugin_id))
+            L.dx(T, "lg.p.init_miss", id=plugin_id)
             return False
         plugin_data = plugin[1]
         if key is None:
@@ -201,16 +174,16 @@ class PluginManager:
             from_module = f"plugin_{from_id}.{from_key}"
             if from_module not in sys.modules:
                 if from_id not in self.plugins and not self.load(from_id):
-                    L.w(T.gt("lg.p.imp_src_fail", id=plugin_id, src=from_module))
+                    L.wx(T, "lg.p.imp_src_fail", id=plugin_id, src=from_module)
                     return False
                 if not self.init(from_id, from_key):
-                    L.w(T.gt("lg.p.imp_src_fail", id=plugin_id, src=from_module))
+                    L.wx(T, "lg.p.imp_src_fail", id=plugin_id, src=from_module)
                     return False
             from_plugin: typing.Optional[types.ModuleType] = sys.modules.get(
                 from_module
             )
             if from_plugin is None:
-                L.w(T.gt("lg.p.imp_src_miss", id=plugin_id, src=from_module))
+                L.wx(T, "lg.p.imp_src_miss", id=plugin_id, src=from_module)
                 return False
             for name, value in from_plugin.__dict__.items():
                 if name.startswith("__") or name == "api":
@@ -218,7 +191,7 @@ class PluginManager:
                 plugin_module.__dict__.setdefault(name, value)
         file_name = key + ".py"
         if file_name not in plugin_data.zip_file.namelist():
-            L.w(T.gt("lg.p.enter_miss", id=plugin_id, enter=file_name))
+            L.wx(T, "lg.p.enter_miss", id=plugin_id, enter=file_name)
             return False
         try:
             code_object = compile(
@@ -230,7 +203,7 @@ class PluginManager:
         except Exception:
             L.logger.exception(T.gt("lg.p.enter_fail", id=plugin_id, enter=file_name))
             return False
-        L.i(T.gt("lg.p.init_ok", id=plugin_id, count=len(plugin_data.modules)))
+        L.ix(T, "lg.p.init_ok", id=plugin_id, count=len(plugin_data.modules))
         return True
 
     def run_update(self):
@@ -252,7 +225,7 @@ class PluginManager:
             return
         items = getattr(plugin[0].api, "menu_structure", [])
         if not items:
-            L.d(T.gt("lg.p.mn_miss", id=plugin_id))
+            L.dx(T, "lg.p.mn_miss", id=plugin_id)
             return
         menu_structure.append(ElementItem("-"))
         for item in items:

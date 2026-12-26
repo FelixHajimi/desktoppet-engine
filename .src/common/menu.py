@@ -51,6 +51,6 @@ def menu_generate(master: QtWidgets.QMenu, structure: MenuStructure):
             elif item.kind == "-":
                 master.addSeparator()
             else:
-                L.w(T.gt("lg.mn.unk", item=item.kind))
+                L.wx(T, "lg.mn.unk", item=item.kind)
         else:
-            L.w(T.gt("lg.mn.unk", item=item))
+            L.wx(T, "lg.mn.unk", item=item)

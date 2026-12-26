@@ -25,15 +25,15 @@ T = state.translater
 
 def purge_residue(plugin_manager: "PluginManager"):
     for plugin_id in list(plugin_manager.plugins):
-        L.w(T.gt("lg.a.res_p", id=plugin_id))
+        L.wx(T, "lg.a.res_p", id=plugin_id)
         plugin_manager.unload(plugin_id)
     for name in list(sys.modules):
         if name.startswith("plugin_"):
-            L.w(T.gt("lg.a.res_m", name=name))
+            L.wx(T, "lg.a.res_m", name=name)
             sys.modules.pop(name, None)
     for plugin_id, key in list(import_files):
         if plugin_id not in plugin_manager.plugins:
-            L.w(T.gt("lg.a.res_i", id=plugin_id, lib=key))
+            L.wx(T, "lg.a.res_i", id=plugin_id, lib=key)
             import_files.pop((plugin_id, key), None)
 
 
@@ -52,13 +52,7 @@ def check_resource_paths():
         inside_global = False
     if inside_pet and not inside_global:
         return
-    L.w(
-        T.gt(
-            "lg.a.res_mixed",
-            pet=pet_resource_dir,
-            global_dir=global_resource_dir,
-        )
-    )
+    L.wx(T, "lg.a.res_mixed", pet=pet_resource_dir, global_dir=global_resource_dir)
 
 
 @dataclass
@@ -124,7 +118,7 @@ class API:
         if to_module in sys.modules:
             return True
         if not self.plugin_manager.init(to_plugin_id, to_key, import_list):
-            L.w(T.gt("lg.a.imp_to_fail", id=self.plugin_id, to=to_module))
+            L.wx(T, "lg.a.imp_to_fail", id=self.plugin_id, to=to_module)
             return False
         return True
 
@@ -155,12 +149,11 @@ class API:
             new_window.show()
             old_window.close()
             old_window.deleteLater()
-            L.i(
-                T.gt(
-                    "lg.a.rs_done",
-                    pet=state.pet_config.id,
-                    language=state.setting.language,
-                )
+            L.ix(
+                T,
+                "lg.a.rs_done",
+                pet=state.pet_config.id,
+                language=state.setting.language,
             )
 
         QtCore.QTimer.singleShot(0, _exec)

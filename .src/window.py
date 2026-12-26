@@ -35,7 +35,7 @@ class Window(QtWidgets.QWidget):
         for plugin_id in state.pet_config.load_plugin:
             for action in (self.plugin_manager.load, self.plugin_manager.init):
                 if not action(plugin_id):
-                    L.w(T.gt("lg.w.p_fail", id=plugin_id))
+                    L.wx(T, "lg.w.p_fail", id=plugin_id)
                     self.plugin_manager.unload(plugin_id)
                     break
 
@@ -52,7 +52,7 @@ class Window(QtWidgets.QWidget):
             else global_icon.get(state.pet_config.icon, global_icon.get("default.gif"))
         )
         if not icon_path:
-            L.w(T.gt("lg.w.icon_miss", icon=state.pet_config.icon))
+            L.wx(T, "lg.w.icon_miss", icon=state.pet_config.icon)
         self.setWindowIcon(QtGui.QIcon(icon_path))
         self.setWindowTitle(state.pet_config.name)
 
@@ -82,13 +82,12 @@ class Window(QtWidgets.QWidget):
         warm_up_menu.grab()
         grabbed = time.perf_counter()
 
-        L.d(
-            T.gt(
-                "lg.w.warm",
-                polish=round((polished - start) * 1000, 2),
-                size=round((hinted - polished) * 1000, 2),
-                grab=round((grabbed - hinted) * 1000, 2),
-            )
+        L.dx(
+            T,
+            "lg.w.warm",
+            polish=round((polished - start) * 1000, 2),
+            size=round((hinted - polished) * 1000, 2),
+            grab=round((grabbed - hinted) * 1000, 2),
         )
 
         warm_up_menu.deleteLater()
@@ -104,7 +103,7 @@ class Window(QtWidgets.QWidget):
         if not true_path or not os.path.exists(true_path):
             if movie_name not in self.missing_movies:
                 self.missing_movies.add(movie_name)
-                L.w(T.gt("lg.w.movie_miss", movie=movie_name))
+                L.wx(T, "lg.w.movie_miss", movie=movie_name)
             return
         if self.movie.fileName() != true_path:
             self.movie.setFileName(true_path)
@@ -202,19 +201,18 @@ class Window(QtWidgets.QWidget):
         menu_generate(menu, menu_structure)
         elapsed = (time.perf_counter() - start) * 1000
         if elapsed > 100:
-            L.w(
-                T.gt(
-                    "lg.w.mn_slow",
-                    ms=round(elapsed, 2),
-                    count=len(pet_config.load_plugin),
-                )
+            L.wx(
+                T,
+                "lg.w.mn_slow",
+                ms=round(elapsed, 2),
+                count=len(pet_config.load_plugin),
             )
         try:
-            L.d(T.gt("lg.w.mn_open", count=len(menu.actions())))
+            L.dx(T, "lg.w.mn_open", count=len(menu.actions()))
             menu.exec_(event.globalPos())
         except Exception:
             L.logger.exception(T.gt("lg.w.mn_fail"))
 
     def closeEvent(self, event: QtGui.QCloseEvent):
         super().closeEvent(event)
-        L.i(T.gt("lg.w.close", pet=state.pet_config.id))
+        L.ix(T, "lg.w.close", pet=state.pet_config.id)

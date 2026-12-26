@@ -14,6 +14,10 @@ VERSION = "pre-0.0"
 class Logger:
     def __init__(self, logger: logging.Logger):
         self.logger = logger
+        self.dx = self.factory(self.d)
+        self.ix = self.factory(self.i)
+        self.wx = self.factory(self.w)
+        self.ex = self.factory(self.e)
 
     def d(self, message: str):
         """debug"""
@@ -31,15 +35,16 @@ class Logger:
         """error"""
         self.logger.error(message)
 
-    def warp(
-        self,
-        kind: typing.Callable,
-        translaer: "Translater",
-        key: str,
-        fallback: typing.Optional[str],
-        **kwargs,
-    ):
-        kind(translaer.gt(key, fallback=fallback, **kwargs))
+    def factory(self, kind: typing.Callable):
+        def warp(
+            translater: "Translater",
+            key: str,
+            fallback: typing.Optional[str] = None,
+            **kwargs,
+        ):
+            kind(translater.gt(key, fallback=fallback, **kwargs))
+
+        return warp
 
 
 L = Logger(logging.getLogger(__name__))
@@ -123,24 +128,12 @@ class Translater:
             try:
                 fallback = self.fallback_map[key]
             except KeyError:
-                L.w(
-                    self.get_text(
-                        "lg.t.fb_miss",
-                        "Fallback text missing for {name}",
-                        name=key,
-                    )
-                )
+                L.wx(self, "lg.t.fb_miss", "Fallback text missing for {name}", name=key)
                 fallback = f"[missing:{key}]"
         if key not in self.text_map:
             if key not in self.missing_keys:
                 self.missing_keys.add(key)
-                L.d(
-                    self.get_text(
-                        "lg.t.miss",
-                        "Missing translation key: {name}",
-                        name=key,
-                    )
-                )
+                L.dx(self, "lg.t.miss", "Missing translation key: {name}", name=key)
             return fallback
         return self.ffi(self.text_map[key], fallback)
 

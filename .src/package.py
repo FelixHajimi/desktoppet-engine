@@ -3,14 +3,14 @@ import zipfile
 from pathlib import Path
 
 
-def pack_plugin(src_dir: str, out_file: str):
-    src = Path(src_dir)
-    with zipfile.ZipFile(out_file, "w", zipfile.ZIP_DEFLATED) as z:
-        for root, dirs, files in os.walk(src):
-            for f in files:
-                full = Path(root) / f
-                arcname = full.relative_to(src)
-                z.write(full, arcname)
+def package_global_plugins(source_path: str, out_file: str):
+    source = Path(source_path)
+    with zipfile.ZipFile(out_file, "w", zipfile.ZIP_DEFLATED) as f:
+        for root, dirs, files in os.walk(source):
+            for file in files:
+                full_name = Path(root) / file
+                zip_path = full_name.relative_to(source)
+                f.write(full_name, zip_path)
 
 
 if __name__ == "__main__":
@@ -21,4 +21,4 @@ if __name__ == "__main__":
             os.remove(f"data/plugin/{path}")
     for path in os.listdir("data/plugin/"):
         if not (Path(f"data/plugin/{path}").is_file() or path.startswith("_")):
-            pack_plugin(f"data/plugin/{path}", f"data/plugin/{path}.zip")
+            package_global_plugins(f"data/plugin/{path}", f"data/plugin/{path}.zip")

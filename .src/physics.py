@@ -63,6 +63,6 @@ def step(
     if not all(
         abs(value) != float("inf") for value in list(v.position) + list(v.motion)
     ):
-        L.e(T.gt("lg.ph.bad", position=v.position, motion=v.motion))
+        L.ex(T, "lg.ph.bad", position=v.position, motion=v.motion)
         v.position = [0, 0]
         v.motion = [0, 0]
