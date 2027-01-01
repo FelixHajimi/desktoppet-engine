@@ -53,7 +53,7 @@ def select_language(index: typing.Dict[str, typing.Any]) -> str:
     Pick the index tree matching the current language, fall back to en-us
     """
 
-    language = getattr(api.T, "language", "") or ""
+    language = api.T.language or ""
     if language in index:
         return language
     if DEFAULT_LANGUAGE in index:
@@ -135,7 +135,7 @@ class HelpPage(QtWidgets.QWidget):
     def show_doc(self, path: str):
         text = read_doc(path)
         if text is None:
-            self.view.set_markdown(api.T.gt("lib.doc.read_fail", path=path, error=""))
+            self.view.set_markdown(api.T.gt("lib.doc.miss"))
             return
         self.current_dir = os.path.dirname(path)
         self.view.set_markdown(text)

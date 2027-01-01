@@ -42,7 +42,10 @@ def warm_up():
     page comes up fast.
     """
 
-    sample = "# 热身\n\n一段正文。\n\n- 一条列表\n- 另一条列表\n\n    code block\n\n> 引用\n"
+    sample = (
+        "# Warm up\n\nOne paragraph of body text.\n\n"
+        "- one list item\n- another list item\n\n    code block\n\n> quote\n"
+    )
     view = Markdown()
     view.resize(640, 480)
     view.set_markdown(sample)

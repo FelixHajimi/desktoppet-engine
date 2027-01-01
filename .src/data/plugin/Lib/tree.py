@@ -4,9 +4,9 @@ import typing
 from qtpy import QtCore, QtWidgets
 
 
-def parse_index(text: str) -> typing.List[typing.Dict[str, typing.Any]]:
+def parse_index(text: str) -> typing.Any:
     """
-    Turn the index text into a node list, an empty list when the text is broken
+    Turn the index text into python data, an empty list when the text is broken
     """
 
     try:

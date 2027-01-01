@@ -126,10 +126,13 @@ class Core:
             self, item: typing.Dict[str, str], fallback: typing.Any = None
         ) -> typing.Any: ...
         def find_from_map(
-            self, key: str, fallback: typing.Any = None
+            self, text_key: str, fallback: typing.Any = None
         ) -> typing.Any: ...
         def get_text(
-            self, key: str, fallback: typing.Optional[str] = None, **kwargs: typing.Any
+            self,
+            text_key: str,
+            fallback: typing.Optional[str] = None,
+            **kwargs: typing.Any,
         ) -> str: ...
 
         ffi = find_from_item
@@ -292,6 +295,31 @@ class Core:
             then play it from the first frame
             """
 
+        def mousePressEvent(self, event: QtGui.QMouseEvent):
+            """
+            Stop physics and take the grab point when the pet is pressed
+            """
+
+        def mouseReleaseEvent(self, event: QtGui.QMouseEvent):
+            """
+            Resume physics when the pet is released
+            """
+
+        def mouseMoveEvent(self, event: QtGui.QMouseEvent):
+            """
+            Move the pet and keep the dragged motion while the button is held
+            """
+
+        def contextMenuEvent(self, event: QtGui.QContextMenuEvent):
+            """
+            Build the right-click menu, then run it
+            """
+
+        def closeEvent(self, event: QtGui.QCloseEvent):
+            """
+            Log the close, the pet id and the engine version are recorded
+            """
+
 
 class API:
     """
@@ -326,8 +354,8 @@ class API:
 
     def import_to(
         self,
-        to_plugin_id: str,
-        to_key: str,
+        plugin_id: str,
+        key: str,
         import_list: typing.Optional[typing.List[typing.Tuple[str, str]]] = None,
     ) -> bool: ...
     def import_to_self(
