@@ -17,6 +17,8 @@ view.set_markdown("# Title\n\n- one item\n- another")
 view.load_markdown("README.md")
 ```
 
+`set_markdown` 传完文本会把滚动条拨回顶部；`load_markdown` 返回布尔值表示读成没成，失败时页面原样不动，不会变成半页白。
+
 ## 链接
 
 `Markdown` 默认不跳转：`setOpenLinks(False)`、`setOpenExternalLinks(False)`。点链接时只发 `anchorClicked` 信号，由调用方决定怎么处理。
@@ -29,7 +31,7 @@ view.anchorClicked.connect(my_handler)
 
 ## 样式
 
-Markdown 的标题、列表、引用块、代码块都由 `QTextDocument` 自带的 Markdown 解析器排版，不需要自己写 CSS。需要留白时改 `document().setDocumentMargin()`，需要换行策略时改 `setWordWrapMode()`。
+Markdown 的标题、列表、引用块、代码块都由 `QTextDocument` 自带的 Markdown 解析器排版，不需要自己写 CSS。`Markdown` 建出来时已经是无边框、文档边距 16、按词换行优先的样式；需要留白时改 `document().setDocumentMargin()`，需要换行策略时改 `setWordWrapMode()`。
 
 ## 热身
 

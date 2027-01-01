@@ -20,8 +20,8 @@
 - `T` 插件自己的翻译器
 - `classes` 声明式菜单项
 - `main_window` 主窗口
-- `import_to` 初始化另一个插件的模块, 返回模块对象
-- `import_to_self` 初始化一个模块并合并进当前命名空间
+- `import_to` 初始化另一个插件的模块, 返回是否成功
+- `import_to_self` 初始化一个模块并合并进当前命名空间, 返回是否成功
 - `restart` 软重启
 
 ## 三个常用入口
@@ -40,14 +40,16 @@ if not api.import_to_self("lib", "plugin", globals()):
 
 假 import 的写法和真 import 一样，模块 key 里的正斜杠换成点：`pages/setting` 对应 `from .pages.setting import *`。一条 `import_to_self` 配一条假 import，顺序也照着排。
 
-`import_to` 只拿模块对象，不往当前命名空间里塞名字：
+`import_to` 只把那个模块初始化好登记进 `sys.modules`, 不往当前命名空间里塞名字, 返回的是成不成, 不是模块对象:
 
 ```python
-about = api.import_to("lib", "about")
-about.about()
+if not api.import_to("lib", "about"):
+    raise RuntimeError("the about module is missing")
 ```
 
-`restart` 是软重启，插件会被卸载再加载，运行期的内存状态都会丢。
+模块已经在 `sys.modules` 里时直接算成功, 不会重跑一遍。想用里面的名字就用 `import_to_self`, 它拿到的名字是逐个 `setdefault` 进去的, 不会覆盖当前模块已有的同名对象。
+
+`restart` 是软重启, 插件会被卸载再加载, 运行期的内存状态都会丢。
 
 ## 模块级
 

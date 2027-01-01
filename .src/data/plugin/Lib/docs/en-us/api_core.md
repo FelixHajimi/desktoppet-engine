@@ -16,7 +16,7 @@ Comes from `data/pets/<pet>/config.json`; plugins get it through `api.pet_config
 - `description` localized description
 - `author` author
 - `icon` icon file name
-- `version` highest supported plugin version
+- `version` engine versions this pet supports; must include the current engine version
 - `pet_size` pet size, two numbers for width and height
 - `load_plugin` plugin ids loaded at startup
 - `acceleration` acceleration in each direction
@@ -31,7 +31,7 @@ Comes from `config.json` inside the plugin zip.
 - `name` localized plugin name
 - `description` localized description
 - `author` author
-- `version` plugin version
+- `version` engine versions this plugin supports; must include the current engine version
 - `allow_load` pets allowed to load it; `*` means unrestricted
 - `enter` entry module name
 
@@ -72,3 +72,5 @@ A subclass of `types.ModuleType` with one extra `api: API` field. Every plugin m
 - `setting` settings file path
 
 Fields such as `pet` and `plugin` are "path plus object" pairs; to get the path use `api.dir_path.plugin[0]`.
+
+[Back to the overview](overview.md)

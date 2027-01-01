@@ -20,8 +20,8 @@ No import is needed inside plugin modules; writing `api.` directly refers to it.
 - `T` this plugin's own translater
 - `classes` declarative menu items
 - `main_window` main window
-- `import_to` initialize another plugin's module and return the module object
-- `import_to_self` initialize a module and merge it into the current namespace
+- `import_to` initialize another plugin's module and report whether it worked
+- `import_to_self` initialize a module and merge it into the current namespace, reporting whether it worked
 - `restart` soft restart
 
 ## Three common entry points
@@ -40,12 +40,14 @@ The `TYPE_CHECKING` block above is a fake import: it does not run at runtime and
 
 The fake import is written exactly like a real import, with the forward slashes in the module key replaced by dots: `pages/setting` corresponds to `from .pages.setting import *`. Pair each `import_to_self` with one fake import, in the same order.
 
-`import_to` only fetches the module object and does not put names into the current namespace:
+`import_to` only initializes that module and registers it in `sys.modules`; it puts no names into the current namespace, and it returns whether it worked, not the module object:
 
 ```python
-about = api.import_to("lib", "about")
-about.about()
+if not api.import_to("lib", "about"):
+    raise RuntimeError("the about module is missing")
 ```
+
+When the module is already in `sys.modules` it counts as success and is not run again. To use its names, use `import_to_self`; it merges each name with `setdefault`, so objects already present in the current module are never overwritten.
 
 `restart` is a soft restart: the plugin is unloaded and loaded again, and all in-memory runtime state is lost.
 
@@ -66,3 +68,5 @@ execute_action(api.plugin_id, reload_plugin)
 ```
 
 During execution every menu item runs `before`, then `reload_plugin` runs, then `after`. Menu items can use these two hooks to temporarily grey themselves out or restore their state.
+
+[Back to the overview](overview.md)

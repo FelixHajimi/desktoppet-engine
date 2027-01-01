@@ -19,6 +19,14 @@
             ]
         },
         {
+            "key": "lib.doc.gui",
+            "children": [
+                { "key": "lib.doc.gui_about", "file": "关于窗口.md" },
+                { "key": "lib.doc.gui_help", "file": "文档页.md" },
+                { "key": "lib.doc.gui_tree", "file": "文档树.md" }
+            ]
+        },
+        {
             "key": "lib.doc.plugin",
             "children": [
                 { "key": "lib.doc.plugin_cfg", "file": "插件配置.md" },
@@ -42,6 +50,14 @@
         {
             "key": "lib.doc.markdown",
             "children": [{ "key": "lib.doc.md_render", "file": "markdown.md" }]
+        },
+        {
+            "key": "lib.doc.gui",
+            "children": [
+                { "key": "lib.doc.gui_about", "file": "about.md" },
+                { "key": "lib.doc.gui_help", "file": "help.md" },
+                { "key": "lib.doc.gui_tree", "file": "tree.md" }
+            ]
         },
         {
             "key": "lib.doc.plugin",

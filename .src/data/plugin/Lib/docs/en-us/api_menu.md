@@ -4,7 +4,7 @@
 
 Inherit from it and implement the methods you care about. On instantiation it registers itself into the plugin's menu item table.
 
-- `init` called when the menu is shown; a good place to adjust your own label according to the current state
+- `init` the engine does not call it on its own at the moment; the menu is rebuilt on every right click, so call it yourself at a fitting moment when you want the label adjusted
 - `trigger` called when the menu item is clicked
 - `destroy` called when the plugin is destroyed; suitable for stopping timers and closing windows
 - `before` called before an operation with the given id runs; the parameter is the id being executed
@@ -22,7 +22,13 @@ No inheritance needed; just lay out data. This is `api.classes`.
 - `MenuStructure` the whole menu: lists of submenus and menu items
 - `UpdateFuncItem` timed callback; fields `func` `delay` `last_time`
 
-`kind` is the mount position of this menu item in the program menu; `"$"` means the top level.
+`kind` decides how the entry hangs into the menu:
+
+- `"$"` a plain clickable item, `callback` is any zero-argument function
+- `"#"` a menu item template instance, `callback` takes a `PluginMenuItemTemplate` object and a click calls its `trigger`
+- `"-"` a separator, `label` and `callback` are unused
+
+Any other value counts as an unknown item, gets one log line and is skipped.
 
 ```python
 api.menu_structure = [
@@ -53,3 +59,5 @@ api.update_func.append(api.classes.UpdateFuncItem(refresh, 500, 0))
 ```
 
 Window-style menu items are usually built like this: create the window in `init`, show it in `trigger`, close it in `destroy`, and keep only parameters in the constructor.
+
+[Back to the overview](overview.md)

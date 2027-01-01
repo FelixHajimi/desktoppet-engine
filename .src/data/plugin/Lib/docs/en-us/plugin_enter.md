@@ -10,7 +10,7 @@ The most important thing to do in the entry is hand over the menu:
 api.menu_structure = [api.classes.ElementItem("$", api.T.gt("demo.menu"), run)]
 ```
 
-`menu_structure` is read only at the entry layer. Assigning it in another module has no effect unless that module is pulled in by the entry through `import_to_self`.
+`menu_structure` is re-read on every right click. All modules of one plugin share the same `api` object, so assigning it in any module takes effect; putting it in the entry only keeps the assembly in one place, it is not a requirement.
 
 ## When files multiply
 
@@ -34,7 +34,7 @@ The entry should only do assembly: pull pages in, lay out the menu, append timed
 
 Every module of a plugin is exec'd once, and the top-level code in a module is its initialization. Afterwards:
 
-- `init` when the menu is shown; menu items can adjust themselves here according to the current state
+- `init` the engine does not call it automatically right now; call it yourself when a menu item has to adjust to the current state
 - `trigger` when a menu item is clicked
 - `destroy` when the plugin unloads; stop what must stop and close what must close
 - `before` before one plugin operation
@@ -53,3 +53,5 @@ Append `UpdateFuncItem(func, delay, last_time)` to `api.update_func`; the main t
 ## Localization
 
 Put texts in `language.json` and English fallback texts in `fallback.json`; the keys in the two files must match exactly. In code always go through `api.T.gt("demo.menu")`; do not hard-code Chinese into widgets, otherwise that spot will not change when the language switches.
+
+[Back to the overview](overview.md)

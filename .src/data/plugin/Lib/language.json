@@ -4,16 +4,16 @@
         "zh-cn": "想看完整的说明, 点这里"
     },
     "lib.about.open": {
-        "en-us": "Jump from the overview to the documents",
-        "zh-cn": "从概述跳转到文档"
+        "en-us": "Opened the document window from the overview",
+        "zh-cn": "从概述里打开了文档窗"
     },
     "lib.about.over": {
-        "en-us": "Lib is the plugin standard library of the engine. It puts no menu and opens no window of its own: it only offers the base classes, the data classes and the API types that plugins need, plus a Markdown reader plugins can reuse.",
-        "zh-cn": "Lib 是引擎的插件标准库。它自己不发菜单, 也不开窗口: 只提供插件要用的基类, 数据类和 API 类型, 外加一个可以复用的 Markdown 阅读器。"
+        "en-us": "Lib is the plugin standard library of the engine. It adds an About Lib entry to the context menu and opens a small window to introduce itself, and it gives plugins the base classes, the data classes, the API types, a reusable Markdown reader and a set of offline documents.",
+        "zh-cn": "Lib 是引擎的插件标准库。它往右键菜单里加一项关于 Lib 的入口, 开一个小窗介绍自己, 同时给插件准备好基类, 数据类, API 类型, 可复用的 Markdown 阅读器和一套离线文档。"
     },
     "lib.about.show": {
-        "en-us": "Show the Lib overview",
-        "zh-cn": "打开 Lib 概述"
+        "en-us": "Opened the Lib overview",
+        "zh-cn": "打开了 Lib 概述"
     },
     "lib.about.title": {
         "en-us": "About Lib",
@@ -51,6 +51,22 @@
         "en-us": "Document tree built, {count} top level nodes",
         "zh-cn": "文档树已建好, 顶层 {count} 项"
     },
+    "lib.doc.gui": {
+        "en-us": "Windows and widgets",
+        "zh-cn": "界面与窗口"
+    },
+    "lib.doc.gui_about": {
+        "en-us": "About window",
+        "zh-cn": "关于窗口"
+    },
+    "lib.doc.gui_help": {
+        "en-us": "Help page",
+        "zh-cn": "文档页"
+    },
+    "lib.doc.gui_tree": {
+        "en-us": "Document tree",
+        "zh-cn": "文档树"
+    },
     "lib.doc.link_out": {
         "en-us": "Link {link} is not a document, ignored",
         "zh-cn": "链接 {link} 不是文档, 已忽略"
@@ -62,6 +78,10 @@
     "lib.doc.md_render": {
         "en-us": "Render straight away",
         "zh-cn": "直接渲染"
+    },
+    "lib.doc.miss": {
+        "en-us": "This document can not be opened",
+        "zh-cn": "打不开这篇文档"
     },
     "lib.doc.over": {
         "en-us": "Overview",
@@ -84,8 +104,8 @@
         "zh-cn": "插件入口"
     },
     "lib.doc.read_fail": {
-        "en-us": "Can not read the document {path}, {error}",
-        "zh-cn": "读不到文档 {path}, {error}"
+        "en-us": "Can not read the document {path}: {error}",
+        "zh-cn": "读不到文档 {path}: {error}"
     },
     "lib.doc.win": {
         "en-us": "Lib Documents",

@@ -1,6 +1,6 @@
 # Lib Overview
 
-Lib is the **plugin standard library** of the desktop pet engine. It publishes no menu of its own and touches no window; it only provides two kinds of things:
+Lib is the **plugin standard library** of the desktop pet engine. All it puts up is one About Lib entry in the right-click menu plus one small overview window, nothing else, and it provides two kinds of things:
 
 - A set of base classes, data classes and API types for plugins (`Core` / `API`)
 - A ready-made help page: a document tree (`Lib.tree`), a Markdown reader (`Lib.markdown`), and the help page `Lib.help` that puts the two together
@@ -25,8 +25,17 @@ The cost is that static analysis cannot see those names. Every `import_to_self` 
 
 Lib is **not** a feature plugin for end users and has no main interface. The only thing users see is the "About Lib" entry in the right-click menu. It opens a small overview dialog, and clicking through from there reaches these documents.
 
-## What next
+## Documentation navigation
 
-- To look up the fields of a class, read the group under "Public classes and methods", split by configs, menu items, state, translater, manager and API
-- To render Markdown inside your own plugin, read "Markdown reader"
-- To write a new plugin, read "Plugin config" and "Plugin entry" under "Plugins"
+- [Configs and directories](api_core.md)
+- [Menu items and timed callbacks](api_menu.md)
+- [Runtime state](api_var.md)
+- [Translater](api_text.md)
+- [Plugin manager and main window](api_manager.md)
+- [API and module level functions](api_api.md)
+- [Render Markdown directly](markdown.md)
+- [About window](about.md)
+- [Help page](help.md)
+- [Document tree](tree.md)
+- [Plugin config](plugin_config.md)
+- [Plugin entry](plugin_enter.md)

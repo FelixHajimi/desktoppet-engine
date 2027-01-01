@@ -17,6 +17,8 @@ Reading from a file is just as direct:
 view.load_markdown("README.md")
 ```
 
+`set_markdown` scrolls back to the top once the text is in; `load_markdown` returns a boolean telling whether the read worked, and on failure the page stays exactly as it was instead of turning half blank.
+
 ## Links
 
 `Markdown` does not navigate by default: `setOpenLinks(False)` and `setOpenExternalLinks(False)`. Clicking a link only emits the `anchorClicked` signal; the caller decides what to do.
@@ -29,7 +31,7 @@ view.anchorClicked.connect(my_handler)
 
 ## Styling
 
-Headings, lists, block quotes and code blocks in Markdown are laid out by the parser built into `QTextDocument`; no custom CSS is needed. To adjust padding use `document().setDocumentMargin()`, and to change wrapping use `setWordWrapMode()`.
+Headings, lists, block quotes and code blocks in Markdown are laid out by the parser built into `QTextDocument`; no custom CSS is needed. A `Markdown` widget is created frameless, with a document margin of 16 and word-boundary-first wrapping; to adjust padding use `document().setDocumentMargin()`, and to change wrapping use `setWordWrapMode()`.
 
 ## Warm-up
 
@@ -53,3 +55,5 @@ So write documentation following these rules:
 - Use nested lists for tree-like hierarchies instead of four-space indentation pretending to be a code block
 
 The check is simple: if Chinese characters appear inside backticks or a fence, you have hit the pitfall.
+
+[Back to the overview](overview.md)

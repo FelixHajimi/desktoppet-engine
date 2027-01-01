@@ -10,9 +10,9 @@
 - `unload` unload a plugin by id; destroy the module first, then close the zip
 - `reload` unload, then load and initialize again
 - `get_plugin` get the `(module, data)` pair by id; returns `default` when missing
-- `init` initialize a module specified inside a plugin
-- `run_update` run the timed callbacks registered by every plugin
-- `join_menu_structure` merge plugin menus into the program menu
+- `init` initialize a module specified inside a plugin; when `key` is omitted the `enter` from the config is used
+- `run_update` run the timed callbacks registered by every plugin; a callback that raises is removed from the list
+- `join_menu_structure` merge plugin menus into the program menu, with a separator in front; it does nothing when the plugin never set `menu_structure`
 
 ## Initializing another module
 
@@ -48,5 +48,8 @@ Note that this reads the zip, not the source directory, so after changing source
 - `main_timer` main timer
 - `main_func` runs once per timer tick; physics, animations and plugin callbacks all happen here
 - `load_movie` switch the animation by file name; does not reload when the name is unchanged
+- `mousePressEvent`, `mouseReleaseEvent`, `mouseMoveEvent`, `contextMenuEvent`, `closeEvent` the five overridden handlers: physics stops on press, resumes on release, the pet is dragged, the menu opens on right click, and closing logs the pet id and the engine version
 
 Plugins usually do not need to touch the main window; when needed, get it through `api.main_window`. Do not create your own.
+
+[Back to the overview](overview.md)
