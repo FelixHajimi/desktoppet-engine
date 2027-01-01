@@ -33,7 +33,7 @@ class Logger:
 
     def e(self, message: str):
         """error"""
-        self.logger.error(message)
+        self.logger.error(message, stack_info=True)
 
     def factory(self, kind: typing.Callable):
         def warp(

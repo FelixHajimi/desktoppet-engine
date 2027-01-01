@@ -30,7 +30,7 @@ def build_logging():
         os.remove(log_files.pop(0))
 
     handler_formatter = logging.Formatter(
-        "[%(levelname)s]<%(pathname)s>(%(asctime)s)\n%(message)s\n"
+        "[%(levelname)s]<%(pathname)s:%(lineno)d>(%(asctime)s)\n%(message)s\n"
     )
 
     hour_handler = logging.FileHandler(
