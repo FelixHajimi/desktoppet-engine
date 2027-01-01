@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import json
 import logging
 import os
@@ -5,7 +7,6 @@ import sys
 import tempfile
 import time
 import types
-import typing
 import unittest
 import zipfile
 
@@ -18,10 +19,10 @@ if "desktoppet" not in sys.modules:
     package.__package__ = "desktoppet"
     sys.modules["desktoppet"] = package
 
-from desktoppet.api import UpdateFuncItem
-from desktoppet.common.dir import DirPath, Image, Pet, Resource
-from desktoppet.common.fallback import FALLBACK_MAP
-from desktoppet.common.modules import (
+from desktoppet.api import UpdateFuncItem  # pyright: ignore[reportMissingImports]
+from desktoppet.common.dir import DirPath, Image, Pet, Resource  # pyright: ignore[reportMissingImports]
+from desktoppet.common.fallback import FALLBACK_MAP  # pyright: ignore[reportMissingImports]
+from desktoppet.common.modules import (  # pyright: ignore[reportMissingImports]
     VERSION,
     Logger,
     PetConfig,
@@ -30,9 +31,9 @@ from desktoppet.common.modules import (
     Translater,
     Variable,
 )
-from desktoppet.common.state import state
-from desktoppet.physics import step
-from desktoppet.plugin_manager import PluginManager
+from desktoppet.common.state import state  # pyright: ignore[reportMissingImports]
+from desktoppet.physics import step  # pyright: ignore[reportMissingImports]
+from desktoppet.plugin_manager import PluginManager  # pyright: ignore[reportMissingImports]
 
 ENTER_CODE = """
 api.menu_structure = [api.classes.ElementItem("$", "Demo", lambda: None)]
@@ -90,10 +91,10 @@ def make_variable(position=(0, 0), motion=(0, 0)) -> Variable:
 def make_plugin_zip(
     path: str,
     plugin_id: str,
-    enter: typing.Optional[str] = None,
-    allow_load: typing.Optional[typing.List[str]] = None,
-    version: typing.Optional[typing.List[str]] = None,
-    code: typing.Optional[str] = None,
+    enter: str | None = None,
+    allow_load: list[str] | None = None,
+    version: list[str] | None = None,
+    code: str | None = None,
 ):
     config = PluginConfig(
         id=plugin_id,
@@ -110,7 +111,7 @@ def make_plugin_zip(
             f.writestr(f"{config.enter}.py", code)
 
 
-def setup_state(pet_root: str, plugin_dir: str, plugin_files: typing.List[str]):
+def setup_state(pet_root: str, plugin_dir: str, plugin_files: list[str]):
     sync_translater(Translater({}, FALLBACK_MAP, "zh-cn"))
     state.setting = Setting(load_pet="test", language="zh-cn")
     state.pet_config = make_pet_config()
@@ -149,13 +150,13 @@ def setUpModule():
 class CaptureHandler(logging.Handler):
     def __init__(self):
         super().__init__()
-        self.records: typing.List[logging.LogRecord] = []
+        self.records: list[logging.LogRecord] = []
 
     def emit(self, record: logging.LogRecord):
         self.records.append(record)
 
 
-def make_capture_logger(name: str) -> typing.Tuple[Logger, CaptureHandler]:
+def make_capture_logger(name: str) -> tuple[Logger, CaptureHandler]:
     logger = logging.getLogger(name)
     logger.handlers.clear()
     logger.propagate = False
@@ -209,7 +210,7 @@ class TranslaterTest(unittest.TestCase):
 
     def test_unknown_key_without_fallback_is_marked(self):
         T = Translater({}, FALLBACK_MAP, "zh-cn")
-        self.assertEqual(T.gt("no.such.key"), "[missing:no.such.key]")
+        self.assertEqual(T.gt("no.such.key"), "[fallback:no.such.key]")
 
     def test_missing_language_falls_back_to_en_us(self):
         T = Translater({"k": {"en-us": "Hello"}}, FALLBACK_MAP, "zh-cn")

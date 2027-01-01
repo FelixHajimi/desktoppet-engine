@@ -8,7 +8,6 @@ from dataclasses import dataclass
 
 from qtpy import QtCore
 
-from .common.fallback import FALLBACK_MAP
 from .common.loader import build_state
 from .common.menu import ContainerItem, ContainerItemHead, ElementItem, MenuStructure
 from .common.modules import Logger, Translater
@@ -93,15 +92,17 @@ class API:
         self.bottom_edge = state.bottom_edge
 
         def get_translater(plugin_zipfile=plugin_zipfile) -> Translater:
-            return (
-                Translater(
-                    json.load(plugin_zipfile.open("language.json")),
-                    FALLBACK_MAP,
-                    state.setting.language,
-                )
+            language = (
+                json.load(plugin_zipfile.open("language.json"))
                 if "language.json" in plugin_zipfile.namelist()
-                else Translater({}, FALLBACK_MAP, state.setting.language)
+                else {}
             )
+            fallback = (
+                json.load(plugin_zipfile.open("fallback.json"))
+                if "fallback.json" in plugin_zipfile.namelist()
+                else {}
+            )
+            return Translater(language, fallback, state.setting.language)
 
         self.T = get_translater()
 
@@ -125,6 +126,8 @@ class API:
     def import_to_self(
         self, plugin_id: str, key: str, namespace: typing.Dict[str, typing.Any]
     ) -> bool:
+        if plugin_id not in self.plugin_manager.plugins:
+            self.plugin_manager.load(plugin_id)
         if not self.import_to(plugin_id, key):
             return False
         module = sys.modules[f"plugin_{plugin_id}.{key}"]

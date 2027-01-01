@@ -8,6 +8,22 @@
         "zh-cn": "插件 {id} 导入目标 {to} 失败",
         "en-us": "Plugin {id} import_to {to} failed"
     },
+    "lg.a.res_i": {
+        "zh-cn": "导入缓存 {id}.{lib} 残留, 已移除",
+        "en-us": "Import cache of {id}.{lib} remained, removing it"
+    },
+    "lg.a.res_m": {
+        "zh-cn": "模块 {name} 残留在 sys.modules 里, 已移除",
+        "en-us": "Module {name} remained in sys.modules, removing it"
+    },
+    "lg.a.res_mixed": {
+        "zh-cn": "桌宠素材 {pet} 与全局素材 {global_dir} 重叠",
+        "en-us": "Pet resource {pet} overlaps global resource {global_dir}"
+    },
+    "lg.a.res_p": {
+        "zh-cn": "插件 {id} 卸载后仍有残留, 已移除",
+        "en-us": "Plugin {id} remained after unload, removing it"
+    },
     "lg.a.rs_done": {
         "zh-cn": "软重启完成,桌宠 {pet} ,语言 {language} ",
         "en-us": "Soft restart done, pet {pet} , language {language} "
@@ -132,6 +148,10 @@
     "lg.p.ver": {
         "zh-cn": "插件 {id} 版本不兼容:引擎 {engine} ,插件支持 {supported} ",
         "en-us": "Plugin {id} version mismatch:engine {engine} , supported {supported} "
+    },
+    "lg.pet.ver": {
+        "zh-cn": "桌宠 {pet} 需要版本 {supported} , 引擎版本 {engine} ",
+        "en-us": "Pet {pet} needs version {supported}, engine is {engine}"
     },
     "lg.ph.bad": {
         "zh-cn": "物理数值异常:position {position} ,motion {motion} ,已重置",

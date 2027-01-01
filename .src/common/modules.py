@@ -124,18 +124,23 @@ class Translater:
         return item.get(self.language, item.get("en-us", fallback))
 
     def find_from_map(self, key: str, fallback: typing.Any = None) -> typing.Any:
-        if fallback is None:
-            try:
-                fallback = self.fallback_map[key]
-            except KeyError:
-                L.wx(self, "lg.t.fb_miss", "Fallback text missing for {name}", name=key)
-                fallback = f"[missing:{key}]"
         if key not in self.text_map:
+            if fallback is None:
+                try:
+                    fallback = self.fallback_map[key]
+                except KeyError:
+                    L.wx(
+                        self,
+                        "lg.t.fb_miss",
+                        "Fallback text missing for {name}",
+                        name=key,
+                    )
+                    fallback = f"[fallback:{key}]"
             if key not in self.missing_keys:
                 self.missing_keys.add(key)
                 L.dx(self, "lg.t.miss", "Missing translation key: {name}", name=key)
             return fallback
-        return self.ffi(self.text_map[key], fallback)
+        return self.ffi(self.text_map[key], f"[fallback:{key}]")
 
     def get_text(
         self, key: str, fallback: typing.Optional[str] = None, **kwargs: typing.Any
