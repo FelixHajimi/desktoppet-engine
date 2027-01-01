@@ -52,11 +52,11 @@
         "en-us": "Command failed: {error}"
     },
     "pt.cl.log.exception": {
-        "zh-cn": "命令执行失败，详细堆栈见日志",
-        "en-us": "Command failed; see the log for the traceback"
+        "zh-cn": "命令执行失败: {error}, 详细堆栈见日志",
+        "en-us": "Command failed: {error}, see the log for the traceback"
     },
     "pt.cl.log.script": {
-        "zh-cn": "执行脚本,共 {count} 行",
+        "zh-cn": "执行脚本, 共 {count} 行",
         "en-us": "Run script with {count} lines"
     },
     "pt.cl.log.unknown": {
@@ -76,16 +76,16 @@
         "en-us": "Console"
     },
     "pt.lg.act_begin": {
-        "zh-cn": "对{count} 个选中插件执行{action}",
-        "en-us": "Action{action} on{count} selected plugins"
+        "zh-cn": "对 {count} 个选中插件执行 {action}",
+        "en-us": "Action {action} on {count} selected plugins"
     },
     "pt.lg.act_exc": {
-        "zh-cn": "对插件{id} 执行{action} 时抛出异常",
-        "en-us": "{action} on plugin{id} raised"
+        "zh-cn": "对插件 {id} 执行 {action} 时抛出异常: {error}",
+        "en-us": "{action} on plugin {id} raised: {error}"
     },
     "pt.lg.act_fail": {
-        "zh-cn": "对插件{id} 执行{action} 返回 False",
-        "en-us": "{action} on plugin{id} returned False"
+        "zh-cn": "对插件 {id} 执行 {action} 返回 False",
+        "en-us": "{action} on plugin {id} returned False"
     },
     "pt.lg.lib_miss": {
         "zh-cn": "无法从 Lib 插件导入库文件, 桌宠工具不可用",
@@ -96,24 +96,24 @@
         "en-us": "Can not read config.json from {path}\n{error}"
     },
     "pt.lg.read_p": {
-        "zh-cn": "插件行{id} ,状态{state} ,来源{path}",
-        "en-us": "Plugin row{id}, state{state}, path{path}"
+        "zh-cn": "插件行 {id}, 状态 {state}, 来源 {path}",
+        "en-us": "Plugin row {id}, state {state}, path {path}"
     },
     "pt.lg.ref_done": {
-        "zh-cn": "插件表已刷新,共{count} 行",
-        "en-us": "Plugin table refreshed with{count} rows"
+        "zh-cn": "插件表已刷新, 共 {count} 行",
+        "en-us": "Plugin table refreshed with {count} rows"
     },
     "pt.lg.set_built": {
-        "zh-cn": "设置页已构建,共{count} 个页面",
-        "en-us": "Setting page built with{count} tabs"
+        "zh-cn": "设置页已构建, 共 {count} 个页面",
+        "en-us": "Setting page built with {count} tabs"
     },
     "pt.lg.set_save_fail": {
-        "zh-cn": "保存设置失败",
-        "en-us": "Save setting failed"
+        "zh-cn": "保存设置失败: {error}",
+        "en-us": "Save setting failed: {error}"
     },
     "pt.lg.set_saved": {
-        "zh-cn": "设置已保存到{setting} ,桌宠配置已保存到{pet}",
-        "en-us": "Setting saved to{setting}, pet config saved to{pet}"
+        "zh-cn": "设置已保存到 {setting}, 桌宠配置已保存到 {pet}",
+        "en-us": "Setting saved to {setting}, pet config saved to {pet}"
     },
     "pt.msg.allow": {
         "zh-cn": "允许加载",
@@ -124,8 +124,8 @@
         "en-us": "Author"
     },
     "pt.msg.broken": {
-        "zh-cn": "无法读取这个插件:{error}",
-        "en-us": "Can not read this plugin:{error}"
+        "zh-cn": "无法读取这个插件: {error}",
+        "en-us": "Can not read this plugin: {error}"
     },
     "pt.msg.desc": {
         "zh-cn": "描述",

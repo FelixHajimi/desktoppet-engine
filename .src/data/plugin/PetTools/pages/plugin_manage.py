@@ -148,12 +148,13 @@ class PluginManage(QtWidgets.QWidget):
                 continue
             try:
                 result = func(config.id)
-            except Exception:
+            except Exception as error:
                 logger.exception(
                     api.T.gt(
                         "pt.lg.act_exc",
                         action=func.__name__,
                         id=config.id,
+                        error=error,
                     )
                 )
                 continue

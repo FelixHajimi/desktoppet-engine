@@ -232,7 +232,7 @@ class CommandLinePage(QtWidgets.QWidget):
             self.runner = self.run(script)
             self.pump(self.runner)
         except Exception as error:
-            logger.exception(T.gt("pt.cl.log.exception"))
+            logger.exception(T.gt("pt.cl.log.exception", error=error))
             self.append_output(T.gt("pt.cl.log.failed", error=error))
 
     def parse(self, command: str) -> typing.List[typing.List[str]]:
@@ -275,7 +275,7 @@ class CommandLinePage(QtWidgets.QWidget):
             self.runner = None
             return
         except Exception as error:
-            logger.exception(T.gt("pt.cl.log.exception"))
+            logger.exception(T.gt("pt.cl.log.exception", error=error))
             self.append_output(T.gt("pt.cl.log.failed", error=error))
             self.runner = None
             return
