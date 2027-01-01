@@ -34,6 +34,16 @@ class Core:
             Execute "destroy" when destroy the plugin
             """
 
+        def before(self, id: str):
+            """
+            Some code that needs to be executed before the id operation
+            """
+
+        def after(self, id: str):
+            """
+            Some code that needs to be executed after the id operation
+            """
+
     @dataclass
     class Setting:
         load_pet: str
@@ -81,6 +91,14 @@ class Core:
         config: "Core.PluginConfig"
         zip_file: zipfile.ZipFile
         modules: typing.List[str]
+        api: typing.Optional["API"]
+
+    class PluginModule(types.ModuleType):
+        """
+        Module object of one plugin, the api is injected before it runs
+        """
+
+        api: "API"
 
     class Translater:
         """
@@ -88,20 +106,30 @@ class Core:
         """
 
         text_map: typing.Dict[str, typing.Dict[str, typing.Any]]
+        fallback_map: typing.Dict[str, str]
         language: str
         missing_keys: typing.Set[str]
 
         def __init__(
             self,
             text_map: typing.Dict[str, typing.Dict[str, typing.Any]],
+            fallback_map: typing.Dict[str, str],
+            language: str,
+        ): ...
+        def configure(
+            self,
+            text_map: typing.Dict[str, typing.Dict[str, typing.Any]],
+            fallback_map: typing.Dict[str, str],
             language: str,
         ): ...
         def find_from_item(
-            self, item: typing.Dict[str, str], fallback: typing.Any = ""
+            self, item: typing.Dict[str, str], fallback: typing.Any = None
         ) -> typing.Any: ...
-        def find_from_map(self, key: str, fallback: typing.Any = "") -> typing.Any: ...
+        def find_from_map(
+            self, key: str, fallback: typing.Any = None
+        ) -> typing.Any: ...
         def get_text(
-            self, key: str, fallback: str = "", **kwargs: typing.Any
+            self, key: str, fallback: typing.Optional[str] = None, **kwargs: typing.Any
         ) -> str: ...
 
         ffi = find_from_item
@@ -189,9 +217,11 @@ class Core:
         """
 
         plugins: typing.Dict[
-            str, typing.Tuple[typing.Optional[types.ModuleType], "Core.PluginData"]
+            str, typing.Tuple[typing.Optional["Core.PluginModule"], "Core.PluginData"]
         ]
+        main_window: "Core.MainWindow"
 
+        def __init__(self, main_window: "Core.MainWindow"): ...
         def load(self, plugin_id: str) -> bool:
             """
             Load a plugin by its id, only when allow_load matches the pet and version is supported
@@ -210,16 +240,21 @@ class Core:
         def get_plugin(
             self, plugin_id: str, default: typing.Any = None
         ) -> typing.Union[
-            typing.Tuple[typing.Optional[types.ModuleType], "Core.PluginData"],
+            typing.Tuple[typing.Optional["Core.PluginModule"], "Core.PluginData"],
             typing.Any,
         ]:
             """
             Get the (module, data) pair by id, use default if the plugin is missing
             """
 
-        def init(self, plugin_id: str, key: typing.Optional[str] = None) -> bool:
+        def init(
+            self,
+            plugin_id: str,
+            key: typing.Optional[str] = None,
+            import_list: typing.Optional[typing.List[typing.Tuple[str, str]]] = None,
+        ) -> bool:
             """
-            Initialization the plugin
+            Initialization the plugin, import_list is (plugin_id, key) pairs merged in before it runs
             """
 
         def run_update(self):
@@ -239,15 +274,23 @@ class Core:
         Program main window
         """
 
+        v: "Core.Variable"
+        plugin_manager: "Core.PluginManager"
+        missing_movies: typing.Set[str]
+        pet: QtWidgets.QLabel
+        movie: QtGui.QMovie
+        main_timer: QtCore.QTimer
+
+        def main_func(self):
+            """
+            Run once per timer tick: physics, animation and plugin update callbacks
+            """
+
         def load_movie(self, movie_name: str):
             """
             Switch the current animation by file name, only reload when the name changed,
             then play it from the first frame
             """
-
-        pet: QtWidgets.QLabel
-        movie: QtGui.QMovie
-        main_timer: QtCore.QTimer
 
 
 class API:
@@ -263,7 +306,7 @@ class API:
     plugin_manager: Core.PluginManager
     update_func: typing.List[Core.Classes.UpdateFuncItem]
 
-    # Just value
+    # Value
     plugin_id: str
     pet_config: Core.PetConfig
     setting: Core.Setting
@@ -297,20 +340,31 @@ if typing.TYPE_CHECKING:
     api: API = API()
 
 
-def destroy(namespace: typing.Optional[typing.Dict[str, typing.Any]] = None):
+def destroy():
     """
     It is usually used to close the plugin and destroy the plugin's properties and methods
     """
-    if namespace is None:
-        namespace = globals()
     for item in _menu_items:
         item.destroy()
     _menu_items.clear()
-    if "api" in namespace:
-        for widget in QtWidgets.QApplication.topLevelWidgets():
-            if widget is not namespace["api"].main_window:
-                widget.close()
+    for func in destroy_funcs:
+        func()
 
 
-# Commonly used when destroying
+def execute_action(id: str, action: typing.Callable):
+    for item in _menu_items:
+        item.before(id)
+    action()
+    for item in _menu_items:
+        item.after(id)
+
+
 _menu_items: typing.List["Core.PluginMenuItemTemplate"] = []
+"""
+Used to destroy menu items
+"""
+
+destroy_funcs: typing.List[typing.Callable] = []
+"""
+Some custom functions can be executed during destruction
+"""

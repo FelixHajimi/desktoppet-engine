@@ -1,0 +1,54 @@
+{
+    "zh-cn": [
+        { "key": "lib.doc.over", "file": "概述.md" },
+        {
+            "key": "lib.doc.api",
+            "children": [
+                { "key": "lib.doc.api_core", "file": "配置与目录.md" },
+                { "key": "lib.doc.api_menu", "file": "菜单项与定时回调.md" },
+                { "key": "lib.doc.api_var", "file": "运行状态.md" },
+                { "key": "lib.doc.api_text", "file": "翻译器.md" },
+                { "key": "lib.doc.api_mgr", "file": "插件管理器与主窗口.md" },
+                { "key": "lib.doc.api_api", "file": "API与模块级函数.md" }
+            ]
+        },
+        {
+            "key": "lib.doc.markdown",
+            "children": [
+                { "key": "lib.doc.md_render", "file": "直接渲染Markdown.md" }
+            ]
+        },
+        {
+            "key": "lib.doc.plugin",
+            "children": [
+                { "key": "lib.doc.plugin_cfg", "file": "插件配置.md" },
+                { "key": "lib.doc.plugin_ent", "file": "插件入口.md" }
+            ]
+        }
+    ],
+    "en-us": [
+        { "key": "lib.doc.over", "file": "overview.md" },
+        {
+            "key": "lib.doc.api",
+            "children": [
+                { "key": "lib.doc.api_core", "file": "api_core.md" },
+                { "key": "lib.doc.api_menu", "file": "api_menu.md" },
+                { "key": "lib.doc.api_var", "file": "api_var.md" },
+                { "key": "lib.doc.api_text", "file": "api_text.md" },
+                { "key": "lib.doc.api_mgr", "file": "api_manager.md" },
+                { "key": "lib.doc.api_api", "file": "api_api.md" }
+            ]
+        },
+        {
+            "key": "lib.doc.markdown",
+            "children": [{ "key": "lib.doc.md_render", "file": "markdown.md" }]
+        },
+        {
+            "key": "lib.doc.plugin",
+            "children": [
+                { "key": "lib.doc.plugin_cfg", "file": "plugin_config.md" },
+                { "key": "lib.doc.plugin_ent", "file": "plugin_enter.md" }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,98 @@
+{
+    "lib.about.more": {
+        "en-us": "For the full documentation, click here",
+        "zh-cn": "想看完整的说明, 点这里"
+    },
+    "lib.about.open": {
+        "en-us": "Jump from the overview to the documents",
+        "zh-cn": "从概述跳转到文档"
+    },
+    "lib.about.over": {
+        "en-us": "Lib is the plugin standard library of the engine. It puts no menu and opens no window of its own: it only offers the base classes, the data classes and the API types that plugins need, plus a Markdown reader plugins can reuse.",
+        "zh-cn": "Lib 是引擎的插件标准库。它自己不发菜单, 也不开窗口: 只提供插件要用的基类, 数据类和 API 类型, 外加一个可以复用的 Markdown 阅读器。"
+    },
+    "lib.about.show": {
+        "en-us": "Show the Lib overview",
+        "zh-cn": "打开 Lib 概述"
+    },
+    "lib.about.title": {
+        "en-us": "About Lib",
+        "zh-cn": "关于 Lib"
+    },
+    "lib.doc.api": {
+        "en-us": "Public classes and methods",
+        "zh-cn": "公共类与方法"
+    },
+    "lib.doc.api_api": {
+        "en-us": "API and module level functions",
+        "zh-cn": "API 与模块级函数"
+    },
+    "lib.doc.api_core": {
+        "en-us": "Configs and directories",
+        "zh-cn": "配置与目录"
+    },
+    "lib.doc.api_menu": {
+        "en-us": "Menu items and timed callbacks",
+        "zh-cn": "菜单项与定时回调"
+    },
+    "lib.doc.api_mgr": {
+        "en-us": "Plugin manager and main window",
+        "zh-cn": "插件管理器与主窗口"
+    },
+    "lib.doc.api_text": {
+        "en-us": "Translater",
+        "zh-cn": "翻译器"
+    },
+    "lib.doc.api_var": {
+        "en-us": "Runtime state",
+        "zh-cn": "运行状态"
+    },
+    "lib.doc.built": {
+        "en-us": "Document tree built, {count} top level nodes",
+        "zh-cn": "文档树已建好, 顶层 {count} 项"
+    },
+    "lib.doc.link_out": {
+        "en-us": "Link {link} is not a document, ignored",
+        "zh-cn": "链接 {link} 不是文档, 已忽略"
+    },
+    "lib.doc.markdown": {
+        "en-us": "Markdown reader",
+        "zh-cn": "Markdown 阅读器"
+    },
+    "lib.doc.md_render": {
+        "en-us": "Render straight away",
+        "zh-cn": "直接渲染"
+    },
+    "lib.doc.over": {
+        "en-us": "Overview",
+        "zh-cn": "概述"
+    },
+    "lib.doc.p_miss": {
+        "en-us": "Plugin {id} has no runtime data, its documents can not be read",
+        "zh-cn": "插件 {id} 没有运行期数据, 读不到它的文档"
+    },
+    "lib.doc.plugin": {
+        "en-us": "Plugins",
+        "zh-cn": "插件"
+    },
+    "lib.doc.plugin_cfg": {
+        "en-us": "Plugin config",
+        "zh-cn": "插件配置"
+    },
+    "lib.doc.plugin_ent": {
+        "en-us": "Plugin entry",
+        "zh-cn": "插件入口"
+    },
+    "lib.doc.read_fail": {
+        "en-us": "Can not read the document {path}, {error}",
+        "zh-cn": "读不到文档 {path}, {error}"
+    },
+    "lib.doc.win": {
+        "en-us": "Lib Documents",
+        "zh-cn": "Lib 文档"
+    },
+    "lib.menu.about": {
+        "en-us": "About Lib",
+        "zh-cn": "关于 Lib"
+    }
+}
