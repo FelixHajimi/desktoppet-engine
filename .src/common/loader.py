@@ -33,7 +33,7 @@ def find_pet(
                     T,
                     "lg.pet.ver",
                     pet=pet_config.id,
-                    supported=pet_config.version,
+                    supported=", ".join(pet_config.version),
                     engine=VERSION,
                 )
                 continue

@@ -5,7 +5,7 @@ import time
 from qtpy import QtCore, QtGui, QtWidgets
 
 from .common.menu import ElementItem, MenuStructure, menu_generate
-from .common.modules import Logger, Variable
+from .common.modules import VERSION, Logger, Variable
 from .common.state import state
 from .physics import step
 from .plugin_manager import PluginManager
@@ -35,7 +35,7 @@ class Window(QtWidgets.QWidget):
         for plugin_id in state.pet_config.load_plugin:
             for action in (self.plugin_manager.load, self.plugin_manager.init):
                 if not action(plugin_id):
-                    L.wx(T, "lg.w.p_fail", id=plugin_id)
+                    L.wx(T, "lg.w.p_fail", id=plugin_id, step=action.__name__)
                     self.plugin_manager.unload(plugin_id)
                     break
 
@@ -130,9 +130,9 @@ class Window(QtWidgets.QWidget):
                     self.load_movie("idle.gif")
 
             self.plugin_manager.run_update()
-        except Exception:
+        except Exception as error:
             self.main_timer.stop()
-            L.logger.exception(T.gt("lg.w.crash"))
+            L.logger.exception(T.gt("lg.w.crash", error=error))
 
     def mousePressEvent(self, event: QtGui.QMouseEvent):
         super().mousePressEvent(event)
@@ -210,9 +210,9 @@ class Window(QtWidgets.QWidget):
         try:
             L.dx(T, "lg.w.mn_open", count=len(menu.actions()))
             menu.exec_(event.globalPos())
-        except Exception:
-            L.logger.exception(T.gt("lg.w.mn_fail"))
+        except Exception as error:
+            L.logger.exception(T.gt("lg.w.mn_fail", error=error))
 
     def closeEvent(self, event: QtGui.QCloseEvent):
         super().closeEvent(event)
-        L.ix(T, "lg.w.close", pet=state.pet_config.id)
+        L.ix(T, "lg.w.close", pet=state.pet_config.id, version=VERSION)

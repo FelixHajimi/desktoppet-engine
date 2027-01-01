@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import inspect
 import json
 import logging
 import os
@@ -205,7 +206,7 @@ class TranslaterTest(unittest.TestCase):
         T = Translater({}, FALLBACK_MAP, "zh-cn")
         self.assertEqual(
             T.gt("lg.p.nf", id="demo", count=2),
-            "Plugin demo not found after scanning 2 zips",
+            FALLBACK_MAP["lg.p.nf"].format(id="demo", count=2),
         )
 
     def test_unknown_key_without_fallback_is_marked(self):
@@ -266,6 +267,23 @@ class LoggerTest(unittest.TestCase):
         T = Translater({}, FALLBACK_MAP, "zh-cn")
         lg.wx(T, "no.such.key", "raw {name}", name="value")
         self.assertEqual(handler.records[0].getMessage(), "raw value")
+
+    def test_factory_reports_caller_location(self):
+        lg, handler = make_capture_logger("test.logger.where.factory")
+        T = Translater({}, FALLBACK_MAP, "zh-cn")
+        line = inspect.currentframe().f_lineno + 1
+        lg.wx(T, "lg.w.movie_miss", movie="idle.gif")
+        record = handler.records[0]
+        self.assertEqual(record.lineno, line)
+        self.assertEqual(os.path.basename(record.pathname), "test_engine.py")
+
+    def test_direct_call_reports_caller_location(self):
+        lg, handler = make_capture_logger("test.logger.where.direct")
+        line = inspect.currentframe().f_lineno + 1
+        lg.w("plain message")
+        record = handler.records[0]
+        self.assertEqual(record.lineno, line)
+        self.assertEqual(os.path.basename(record.pathname), "test_engine.py")
 
 
 class PluginManagerTest(unittest.TestCase):

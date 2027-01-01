@@ -79,7 +79,13 @@ class PluginManager:
             zip_file.close()
             return False
         if VERSION not in config.version:
-            L.wx(T, "lg.p.ver", id=plugin_id, engine=VERSION, supported=config.version)
+            L.wx(
+                T,
+                "lg.p.ver",
+                id=plugin_id,
+                engine=VERSION,
+                supported=", ".join(config.version),
+            )
             zip_file.close()
             return False
         self.plugins[plugin_id] = (
@@ -112,8 +118,10 @@ class PluginManager:
             if hasattr(plugin_module, "destroy"):
                 try:
                     plugin_module.destroy()
-                except Exception:
-                    L.logger.exception(T.gt("lg.p.destroy_fail", id=plugin_id))
+                except Exception as error:
+                    L.logger.exception(
+                        T.gt("lg.p.destroy_fail", id=plugin_id, error=error)
+                    )
             del_list = []
             for key in import_files:
                 if key[0] == plugin_id:
@@ -125,7 +133,7 @@ class PluginManager:
         for module in plugin_data.modules:
             sys.modules.pop(module, None)
         self.plugins.pop(plugin_id, None)
-        L.ix(T, "lg.p.ul_ok", id=plugin_id, count=len(plugin_data.modules))
+        L.ix(T, "lg.p.ul_ok", id=plugin_id, modules=plugin_data.modules)
         return True
 
     def reload(self, plugin_id: str) -> bool:
@@ -200,10 +208,18 @@ class PluginManager:
                 "exec",
             )
             exec(code_object, plugin_module.__dict__)
-        except Exception:
-            L.logger.exception(T.gt("lg.p.enter_fail", id=plugin_id, enter=file_name))
+        except Exception as error:
+            L.logger.exception(
+                T.gt("lg.p.enter_fail", id=plugin_id, enter=file_name, error=error)
+            )
             return False
-        L.ix(T, "lg.p.init_ok", id=plugin_id, count=len(plugin_data.modules))
+        L.ix(
+            T,
+            "lg.p.init_ok",
+            id=plugin_id,
+            key=key,
+            count=len(plugin_data.modules),
+        )
         return True
 
     def run_update(self):
@@ -215,9 +231,11 @@ class PluginManager:
                     item.last_time = time.monotonic() * 1000
                     try:
                         item.func()
-                    except Exception:
+                    except Exception as error:
                         plugin.api.update_func.remove(item)
-                        L.logger.exception(T.gt("lg.p.upd_fail", id=plugin_id))
+                        L.logger.exception(
+                            T.gt("lg.p.upd_fail", id=plugin_id, error=error)
+                        )
 
     def join_menu_structure(self, plugin_id: str, menu_structure: MenuStructure):
         plugin = self.get_plugin(plugin_id)
@@ -225,7 +243,6 @@ class PluginManager:
             return
         items = getattr(plugin[0].api, "menu_structure", [])
         if not items:
-            L.dx(T, "lg.p.mn_miss", id=plugin_id)
             return
         menu_structure.append(ElementItem("-"))
         for item in items:

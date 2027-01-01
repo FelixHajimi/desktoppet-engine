@@ -19,30 +19,30 @@ class Logger:
         self.wx = self.factory(self.w)
         self.ex = self.factory(self.e)
 
-    def d(self, message: str):
+    def d(self, message: str, stacklevel: int = 1):
         """debug"""
-        self.logger.debug(message)
+        self.logger.debug(message, stacklevel=stacklevel + 1)
 
-    def i(self, message: str):
+    def i(self, message: str, stacklevel: int = 1):
         """info"""
-        self.logger.info(message)
+        self.logger.info(message, stacklevel=stacklevel + 1)
 
-    def w(self, message: str):
+    def w(self, message: str, stacklevel: int = 1):
         """warning"""
-        self.logger.warning(message)
+        self.logger.warning(message, stacklevel=stacklevel + 1)
 
-    def e(self, message: str):
+    def e(self, message: str, stacklevel: int = 1):
         """error"""
-        self.logger.error(message, stack_info=True)
+        self.logger.error(message, stack_info=True, stacklevel=stacklevel + 1)
 
     def factory(self, kind: typing.Callable):
         def warp(
             translater: "Translater",
-            key: str,
+            text_key: str,
             fallback: typing.Optional[str] = None,
             **kwargs,
         ):
-            kind(translater.gt(key, fallback=fallback, **kwargs))
+            kind(translater.gt(text_key, fallback=fallback, **kwargs), stacklevel=2)
 
         return warp
 
@@ -123,29 +123,34 @@ class Translater:
     ) -> typing.Any:
         return item.get(self.language, item.get("en-us", fallback))
 
-    def find_from_map(self, key: str, fallback: typing.Any = None) -> typing.Any:
-        if key not in self.text_map:
+    def find_from_map(self, text_key: str, fallback: typing.Any = None) -> typing.Any:
+        if text_key not in self.text_map:
             if fallback is None:
                 try:
-                    fallback = self.fallback_map[key]
+                    fallback = self.fallback_map[text_key]
                 except KeyError:
                     L.wx(
                         self,
                         "lg.t.fb_miss",
                         "Fallback text missing for {name}",
-                        name=key,
+                        name=text_key,
                     )
-                    fallback = f"[fallback:{key}]"
-            if key not in self.missing_keys:
-                self.missing_keys.add(key)
-                L.dx(self, "lg.t.miss", "Missing translation key: {name}", name=key)
+                    fallback = f"[fallback:{text_key}]"
+            if text_key not in self.missing_keys:
+                self.missing_keys.add(text_key)
+                L.dx(
+                    self, "lg.t.miss", "Missing translation key: {name}", name=text_key
+                )
             return fallback
-        return self.ffi(self.text_map[key], f"[fallback:{key}]")
+        return self.ffi(self.text_map[text_key], f"[fallback:{text_key}]")
 
     def get_text(
-        self, key: str, fallback: typing.Optional[str] = None, **kwargs: typing.Any
+        self,
+        text_key: str,
+        fallback: typing.Optional[str] = None,
+        **kwargs: typing.Any,
     ) -> str:
-        text = str(self.ffm(key, fallback))
+        text = str(self.ffm(text_key, fallback))
         return text.format(**kwargs) if kwargs else text
 
 

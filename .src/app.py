@@ -21,11 +21,10 @@ from .init import app, main_window
 T = state.translater
 
 main_window.show()
-state.logger.info(T.gt("lg.app.run"))
 try:
     exit_code = app.exec()
-except Exception:
-    state.logger.exception(T.gt("lg.app.crash"))
+except Exception as error:
+    state.logger.exception(T.gt("lg.app.crash", error=error))
     raise
 state.logger.info(T.gt("lg.app.exit", code=exit_code))
 sys.exit(exit_code)
