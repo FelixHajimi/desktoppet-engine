@@ -69,6 +69,9 @@ class Classes:
     MenuStructure: object = MenuStructure
     UpdateFuncItem: object = UpdateFuncItem
 
+    Translater: object = Translater
+    Logger: object = Logger
+
 
 class API:
     menu_structure: MenuStructure
@@ -155,8 +158,8 @@ class API:
 
             try:
                 new_window = Window()
-            except Exception as error:
-                L.logger.exception(T.gt("lg.a.rs_win_fail", error=error))
+            except Exception:
+                L.ex(T, "lg.a.rs_win_fail")
                 old_window.main_timer.start(20)
                 return
             init.main_window = new_window

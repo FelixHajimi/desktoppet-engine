@@ -1,3 +1,4 @@
+import logging
 import types
 import typing
 import zipfile
@@ -42,6 +43,39 @@ class Core:
         def after(self, id: str):
             """
             Some code that needs to be executed after the id operation
+            """
+
+    class Logger:
+        """
+        Write logs through one logging.Logger, every text is translated first
+
+        The shortcut methods take the translator and the text key, so callers
+        never nest gt() inside the logger call themselves
+        """
+
+        logger: logging.Logger
+
+        dx: typing.Callable
+        ix: typing.Callable
+        wx: typing.Callable
+        ex: typing.Callable
+
+        def __init__(self, logger: logging.Logger): ...
+        def d(self, message: str, stacklevel: int = 1):
+            """debug"""
+
+        def i(self, message: str, stacklevel: int = 1):
+            """info"""
+
+        def w(self, message: str, stacklevel: int = 1):
+            """warning"""
+
+        def e(self, message: str, stacklevel: int = 1):
+            """error"""
+
+        def factory(self, kind: typing.Callable):
+            """
+            Build one shortcut that translates the text key and then writes it
             """
 
     @dataclass
@@ -155,7 +189,7 @@ class Core:
     @dataclass
     class Classes:
         """
-        Some declarative menu items
+        Some declarative menu items and the classes the engine hands over
         """
 
         @dataclass
@@ -187,6 +221,9 @@ class Core:
             func: typing.Callable
             delay: int
             last_time: float
+
+        Translater: typing.Type["Core.Translater"]
+        Logger: typing.Type["Core.Logger"]
 
     @dataclass
     class Image:
