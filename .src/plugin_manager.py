@@ -7,13 +7,13 @@ import types
 import typing
 import zipfile
 
-from .api import API, import_files
+from .api import API
 from .common.menu import ElementItem, MenuStructure
 from .common.modules import VERSION, Logger, PluginConfig, PluginData
 from .common.state import state
 
 if typing.TYPE_CHECKING:
-    from .window import Window
+    from .window import MainWindow
 
 L = Logger(logging.getLogger(__name__))
 T = state.translater
@@ -24,7 +24,7 @@ class PluginModule(types.ModuleType):
 
 
 class PluginManager:
-    def __init__(self, main_window: "Window"):
+    def __init__(self, main_window: "MainWindow"):
         self.plugins: typing.Dict[str, typing.Tuple[PluginModule, PluginData]] = {}
         self.main_window = main_window
 
@@ -120,12 +120,6 @@ class PluginManager:
                     plugin_module.destroy()
                 except Exception:
                     L.ex(T, "lg.p.destroy_fail", id=plugin_id)
-            del_list = []
-            for key in import_files:
-                if key[0] == plugin_id:
-                    del_list.append(key)
-            for key in del_list:
-                del import_files[key]
             plugin_module.api.update_func.clear()
         plugin_data.zip_file.close()
         for module in plugin_data.modules:
@@ -135,9 +129,9 @@ class PluginManager:
         return True
 
     def reload(self, plugin_id: str) -> bool:
-        for action in (self.unload, self.load, self.init):
-            if not action(plugin_id):
-                L.wx(T, "lg.p.rl_fail", id=plugin_id, step=action.__name__)
+        for step_func in (self.unload, self.load, self.init):
+            if not step_func(plugin_id):
+                L.wx(T, "lg.p.rl_fail", id=plugin_id, step=step_func.__name__)
                 return False
         L.ix(T, "lg.p.rl_ok", id=plugin_id)
         return True
@@ -163,11 +157,11 @@ class PluginManager:
         if import_list is None:
             import_list = []
 
-        plugin_name = f"plugin_{plugin_data.id}.{key}"
-        plugin_module: PluginModule = types.ModuleType(plugin_name)
+        module_name = f"plugin_{plugin_data.id}.{key}"
+        plugin_module: PluginModule = types.ModuleType(module_name)
         self.plugins[plugin_id] = (plugin_module, self.plugins[plugin_id][1])
-        sys.modules[plugin_name] = plugin_module
-        self.plugins[plugin_id][1].modules.append(plugin_name)
+        sys.modules[module_name] = plugin_module
+        self.plugins[plugin_id][1].modules.append(module_name)
 
         def get_api(plugin_data: PluginData = plugin_data) -> API:
             return API(plugin_data.id, plugin_data.zip_file, self.main_window)
@@ -176,22 +170,20 @@ class PluginManager:
             plugin[1].api = get_api()
         plugin_module.api = plugin[1].api
         for module in import_list:
-            from_id, from_key = module
-            from_module = f"plugin_{from_id}.{from_key}"
-            if from_module not in sys.modules:
-                if from_id not in self.plugins and not self.load(from_id):
-                    L.wx(T, "lg.p.imp_src_fail", id=plugin_id, src=from_module)
+            src_id, src_key = module
+            src_module = f"plugin_{src_id}.{src_key}"
+            if src_module not in sys.modules:
+                if src_id not in self.plugins and not self.load(src_id):
+                    L.wx(T, "lg.p.imp_src_fail", id=plugin_id, src=src_module)
                     return False
-                if not self.init(from_id, from_key):
-                    L.wx(T, "lg.p.imp_src_fail", id=plugin_id, src=from_module)
+                if not self.init(src_id, src_key):
+                    L.wx(T, "lg.p.imp_src_fail", id=plugin_id, src=src_module)
                     return False
-            from_plugin: typing.Optional[types.ModuleType] = sys.modules.get(
-                from_module
-            )
-            if from_plugin is None:
-                L.wx(T, "lg.p.imp_src_miss", id=plugin_id, src=from_module)
+            src_plugin: typing.Optional[types.ModuleType] = sys.modules.get(src_module)
+            if src_plugin is None:
+                L.wx(T, "lg.p.imp_src_miss", id=plugin_id, src=src_module)
                 return False
-            for name, value in from_plugin.__dict__.items():
+            for name, value in src_plugin.__dict__.items():
                 if name.startswith("__") or name == "api":
                     continue
                 plugin_module.__dict__.setdefault(name, value)
@@ -219,19 +211,19 @@ class PluginManager:
         return True
 
     def run_update(self):
-        for plugin_id, (plugin, _plugin_data) in list(self.plugins.items()):
-            if plugin is None:
+        for plugin_id, (plugin_module, plugin_data) in list(self.plugins.items()):
+            if plugin_module is None:
                 continue
-            for item in list(plugin.api.update_func):
+            for item in list(plugin_module.api.update_func):
                 if time.monotonic() * 1000 - item.last_time >= item.delay:
                     item.last_time = time.monotonic() * 1000
                     try:
-                        item.func()
+                        item.callback()
                     except Exception:
-                        plugin.api.update_func.remove(item)
+                        plugin_module.api.update_func.remove(item)
                         L.ex(T, "lg.p.upd_fail", id=plugin_id)
 
-    def join_menu_structure(self, plugin_id: str, menu_structure: MenuStructure):
+    def merge_menu_structure(self, plugin_id: str, menu_structure: MenuStructure):
         plugin = self.get_plugin(plugin_id)
         if plugin is None or plugin[0] is None:
             return

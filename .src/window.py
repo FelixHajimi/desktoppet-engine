@@ -4,8 +4,8 @@ import time
 
 from qtpy import QtCore, QtGui, QtWidgets
 
-from .common.menu import ElementItem, MenuStructure, menu_generate
-from .common.modules import VERSION, Logger, Variable
+from .common.menu import ElementItem, MenuStructure, generate_menu
+from .common.modules import VERSION, Logger, RunningState
 from .common.state import state
 from .physics import step
 from .plugin_manager import PluginManager
@@ -14,16 +14,16 @@ L = Logger(logging.getLogger(__name__))
 T = state.translater
 
 
-class Window(QtWidgets.QWidget):
+class MainWindow(QtWidgets.QWidget):
     def __init__(self):
         super().__init__()
         self.missing_movies = set()
-        self.v = Variable(
+        self.v = RunningState(
             press_pos=QtCore.QPoint(),
             position=[0, 0],
-            motion=[0, 0],
-            physical_sim=True,
-            anim_switch=True,
+            velocity=[0, 0],
+            physics_enabled=True,
+            animation_enabled=True,
             last_pos=QtCore.QPoint(),
         )
         self.v.position = [
@@ -33,9 +33,9 @@ class Window(QtWidgets.QWidget):
 
         self.plugin_manager = PluginManager(self)
         for plugin_id in state.pet_config.load_plugin:
-            for action in (self.plugin_manager.load, self.plugin_manager.init):
-                if not action(plugin_id):
-                    L.wx(T, "lg.w.p_fail", id=plugin_id, step=action.__name__)
+            for step_func in (self.plugin_manager.load, self.plugin_manager.init):
+                if not step_func(plugin_id):
+                    L.wx(T, "lg.w.p_fail", id=plugin_id, step=step_func.__name__)
                     self.plugin_manager.unload(plugin_id)
                     break
 
@@ -65,7 +65,7 @@ class Window(QtWidgets.QWidget):
         self.pet.setMovie(self.movie)
 
         self.main_timer = QtCore.QTimer()
-        self.main_timer.timeout.connect(self.main_func)
+        self.main_timer.timeout.connect(self.tick)
         self.main_timer.start(20)
 
         warm_up_menu = QtWidgets.QMenu(self)
@@ -74,20 +74,20 @@ class Window(QtWidgets.QWidget):
         warm_up_menu.addSeparator()
         warm_up_menu.addMenu(QtWidgets.QMenu(warm_up_menu))
 
-        start = time.perf_counter()
+        started_at = time.perf_counter()
         warm_up_menu.ensurePolished()
-        polished = time.perf_counter()
+        polished_at = time.perf_counter()
         warm_up_menu.sizeHint()
-        hinted = time.perf_counter()
+        hinted_at = time.perf_counter()
         warm_up_menu.grab()
-        grabbed = time.perf_counter()
+        grabbed_at = time.perf_counter()
 
         L.dx(
             T,
             "lg.w.warm",
-            polish=round((polished - start) * 1000, 2),
-            size=round((hinted - polished) * 1000, 2),
-            grab=round((grabbed - hinted) * 1000, 2),
+            polish=round((polished_at - started_at) * 1000, 2),
+            size=round((hinted_at - polished_at) * 1000, 2),
+            grab=round((grabbed_at - hinted_at) * 1000, 2),
         )
 
         warm_up_menu.deleteLater()
@@ -95,24 +95,24 @@ class Window(QtWidgets.QWidget):
     def load_movie(self, movie_name: str):
         pet_image = state.dir_path.pet[1].resource[1].image[1]
         global_movie = state.dir_path.resource[1].image[1].movie
-        true_path = (
+        movie_path = (
             pet_image.movie.get(movie_name)
             if movie_name in pet_image.movie
             else global_movie.get(movie_name, global_movie.get("default.gif"))
         )
-        if not true_path or not os.path.exists(true_path):
+        if not movie_path or not os.path.exists(movie_path):
             if movie_name not in self.missing_movies:
                 self.missing_movies.add(movie_name)
                 L.wx(T, "lg.w.movie_miss", movie=movie_name)
             return
-        if self.movie.fileName() != true_path:
-            self.movie.setFileName(true_path)
+        if self.movie.fileName() != movie_path:
+            self.movie.setFileName(movie_path)
             self.movie.jumpToFrame(0)
         self.movie.start()
 
-    def main_func(self):
+    def tick(self):
         try:
-            if self.v.physical_sim:
+            if self.v.physics_enabled:
                 step(
                     self.v,
                     state.pet_config,
@@ -123,8 +123,8 @@ class Window(QtWidgets.QWidget):
                 )
 
             self.move(*self.v.position)
-            if self.v.anim_switch:
-                if self.v.motion[0] >= 0.001 or self.v.motion[1] >= 0.001:
+            if self.v.animation_enabled:
+                if self.v.velocity[0] >= 0.001 or self.v.velocity[1] >= 0.001:
                     self.load_movie("moving.gif")
                 else:
                     self.load_movie("idle.gif")
@@ -139,14 +139,14 @@ class Window(QtWidgets.QWidget):
         if event.button() == QtCore.Qt.MouseButton.LeftButton:
             self.pet.setCursor(QtGui.QCursor(QtCore.Qt.CursorShape.ClosedHandCursor))
             self.v.press_pos = event.pos()
-            self.v.motion = [0, 0]
-            self.v.physical_sim = False
+            self.v.velocity = [0, 0]
+            self.v.physics_enabled = False
 
     def mouseReleaseEvent(self, event: QtGui.QMouseEvent):
         super().mouseReleaseEvent(event)
         if event.button() == QtCore.Qt.MouseButton.LeftButton:
             self.pet.setCursor(QtGui.QCursor(QtCore.Qt.CursorShape.OpenHandCursor))
-            self.v.physical_sim = True
+            self.v.physics_enabled = True
 
     def mouseMoveEvent(self, event: QtGui.QMouseEvent):
         super().mouseMoveEvent(event)
@@ -154,7 +154,7 @@ class Window(QtWidgets.QWidget):
             moved_pos = event.globalPos() - self.v.press_pos
             self.v.position = list(moved_pos.toTuple())
             now_pos = event.globalPos()
-            self.v.motion = list((now_pos - self.v.last_pos).toTuple())
+            self.v.velocity = list((now_pos - self.v.last_pos).toTuple())
             self.v.last_pos = now_pos
 
     def contextMenuEvent(self, event):
@@ -195,16 +195,16 @@ class Window(QtWidgets.QWidget):
             ),
         ]
         for plugin_id in self.plugin_manager.plugins:
-            self.plugin_manager.join_menu_structure(plugin_id, menu_structure)
-        start = time.perf_counter()
+            self.plugin_manager.merge_menu_structure(plugin_id, menu_structure)
+        started_at = time.perf_counter()
         menu = QtWidgets.QMenu()
-        menu_generate(menu, menu_structure)
-        elapsed = (time.perf_counter() - start) * 1000
-        if elapsed > 100:
+        generate_menu(menu, menu_structure)
+        build_ms = (time.perf_counter() - started_at) * 1000
+        if build_ms > 100:
             L.wx(
                 T,
                 "lg.w.mn_slow",
-                ms=round(elapsed, 2),
+                ms=round(build_ms, 2),
                 count=len(pet_config.load_plugin),
             )
         try:

@@ -8,11 +8,11 @@ if typing.TYPE_CHECKING:
     from Lib.plugin import *
 
 api.import_to_self("lib", "plugin", globals())
-L = api.classes.Logger(logging.getLogger(__name__))
+L = api.contracts.Logger(logging.getLogger(__name__))
 T = api.T
 
 
-class PluginManage(QtWidgets.QWidget):
+class PluginManagePage(QtWidgets.QWidget):
     plugin_table: QtWidgets.QTableWidget
     message_view: QtWidgets.QTextEdit
     action_area: QtWidgets.QFrame
@@ -25,7 +25,7 @@ class PluginManage(QtWidgets.QWidget):
 
     def __init__(self):
         super().__init__()
-        self.mainLayout = QtWidgets.QGridLayout(self)
+        self.main_layout = QtWidgets.QGridLayout(self)
 
         self.plugin_table = QtWidgets.QTableWidget()
         self.plugin_table.setRowCount(
@@ -43,8 +43,8 @@ class PluginManage(QtWidgets.QWidget):
         self.plugin_table.horizontalHeader().setSectionResizeMode(
             QtWidgets.QHeaderView.ResizeMode.Stretch
         )
-        self.refresh_func()
-        self.mainLayout.addWidget(self.plugin_table, 0, 0, 2, 1)
+        self.refresh_table()
+        self.main_layout.addWidget(self.plugin_table, 0, 0, 2, 1)
 
         self.message_view = QtWidgets.QTextEdit()
         self.message_view.setReadOnly(True)
@@ -54,11 +54,11 @@ class PluginManage(QtWidgets.QWidget):
         ):
             _(selected, deselected)
             if len(self.plugin_table.selectedItems()) > 0:
-                selectPath: QtWidgets.QTableWidgetItem = (
+                select_path: QtWidgets.QTableWidgetItem = (
                     self.plugin_table.selectedItems()
                 )[0].data(QtCore.Qt.ItemDataRole.UserRole)
                 try:
-                    with zipfile.ZipFile(selectPath).open("config.json") as f:
+                    with zipfile.ZipFile(select_path).open("config.json") as f:
                         config = Core.PluginConfig(**json.loads(f.read()))
                 except (
                     OSError,
@@ -68,10 +68,10 @@ class PluginManage(QtWidgets.QWidget):
                     UnicodeDecodeError,
                     TypeError,
                 ) as error:
-                    L.ex(T, "pt.lg.read_fail", path=os.path.basename(selectPath))
+                    L.ex(T, "pt.lg.read_fail", path=os.path.basename(select_path))
                     self.message_view.setText(api.T.gt("pt.msg.broken", error=error))
                     return
-                self.message_view.setText(f"""{api.T.gt("pt.msg.path")}: {selectPath}
+                self.message_view.setText(f"""{api.T.gt("pt.msg.path")}: {select_path}
 {api.T.gt("pt.msg.id")}: {config.id}
 {api.T.gt("pt.msg.name")}: {api.T.ffi(config.name)}
 {api.T.gt("pt.msg.desc")}: {api.T.ffi(config.description)}
@@ -82,7 +82,7 @@ class PluginManage(QtWidgets.QWidget):
 
         _ = self.plugin_table.selectionChanged
         self.plugin_table.selectionChanged = show_message
-        self.mainLayout.addWidget(self.message_view, 0, 1, 1, 1)
+        self.main_layout.addWidget(self.message_view, 0, 1, 1, 1)
 
         self.action_area = QtWidgets.QFrame()
         self.action_area_layout = QtWidgets.QGridLayout(self.action_area)
@@ -99,27 +99,27 @@ class PluginManage(QtWidgets.QWidget):
 
         self.refresh_button = QtWidgets.QPushButton()
         self.refresh_button.setText(api.T.gt("pt.btn.ref"))
-        self.refresh_button.clicked.connect(self.refresh_func)
+        self.refresh_button.clicked.connect(self.refresh_table)
         self.action_area_layout.addWidget(self.refresh_button, 2, 0)
 
-        self.mainLayout.addWidget(self.action_area, 1, 1, 1, 1)
+        self.main_layout.addWidget(self.action_area, 1, 1, 1, 1)
 
     def build_button(
-        self, key: str, func: typing.Callable[[str], bool], row: int, column: int
+        self, key: str, action: typing.Callable[[str], bool], row: int, column: int
     ) -> QtWidgets.QPushButton:
         button = QtWidgets.QPushButton()
         button.setText(api.T.gt(f"pt.btn.{key}"))
-        button.clicked.connect(lambda: self.action_func(func))
+        button.clicked.connect(lambda: self.action_func(action))
         self.action_area_layout.addWidget(button, row, column)
         return button
 
     def action_func(self, func: typing.Callable[[str], bool]):
-        paths = []
+        zip_paths = []
         for item in self.plugin_table.selectedItems():
             if item.data(QtCore.Qt.ItemDataRole.UserRole):
-                paths.append(item.data(QtCore.Qt.ItemDataRole.UserRole))
-        L.dx(T, "pt.lg.act_begin", action=func.__name__, count=len(paths))
-        for path in paths:
+                zip_paths.append(item.data(QtCore.Qt.ItemDataRole.UserRole))
+        L.dx(T, "pt.lg.act_begin", action=func.__name__, count=len(zip_paths))
+        for path in zip_paths:
             try:
                 with zipfile.ZipFile(path).open("config.json") as f:
                     config = Core.PluginConfig(**json.loads(f.read()))
@@ -140,10 +140,10 @@ class PluginManage(QtWidgets.QWidget):
                 continue
             if not result:
                 L.wx(T, "pt.lg.act_fail", action=func.__name__, id=config.id)
-        self.refresh_func()
+        self.refresh_table()
 
-    def refresh_func(self):
-        select_items = self.plugin_table.selectedIndexes()
+    def refresh_table(self):
+        selected_indexes = self.plugin_table.selectedIndexes()
         self.plugin_table.clear()
         self.plugin_table.setHorizontalHeaderLabels(
             [
@@ -153,8 +153,8 @@ class PluginManage(QtWidgets.QWidget):
             ]
         )
         index = 0
-        for plugin_dir in (api.dir_path.pet[1].plugin[1], api.dir_path.plugin[1]):
-            for path in plugin_dir:
+        for plugin_zips in (api.dir_path.pet[1].plugin[1], api.dir_path.plugin[1]):
+            for path in plugin_zips:
                 try:
                     with zipfile.ZipFile(path).open("config.json") as f:
                         config = Core.PluginConfig(**json.loads(f.read()))
@@ -213,6 +213,6 @@ class PluginManage(QtWidgets.QWidget):
         model = self.plugin_table.selectionModel()
         model.clearSelection()
         flags = QtCore.QItemSelectionModel.SelectionFlag.Select
-        for item in select_items:
+        for item in selected_indexes:
             model.select(item, flags)
         L.dx(T, "pt.lg.ref_done", count=index)

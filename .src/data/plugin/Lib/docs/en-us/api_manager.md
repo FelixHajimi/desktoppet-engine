@@ -12,14 +12,14 @@
 - `get_plugin` get the `(module, data)` pair by id; returns `default` when missing
 - `init` initialize a module specified inside a plugin; when `key` is omitted the `enter` from the config is used
 - `run_update` run the timed callbacks registered by every plugin; a callback that raises is removed from the list
-- `join_menu_structure` merge plugin menus into the program menu, with a separator in front; it does nothing when the plugin never set `menu_structure`
+- `merge_menu_structure` merge plugin menus into the program menu, with a separator in front; it does nothing when the plugin never set `menu_structure`
 
 ## Initializing another module
 
-The third parameter of `init`, `import_list`, is a list of "plugin id plus module key" pairs; those modules are merged into the current namespace before exec. This is the underlying mechanism of `api.import_to` and `api.import_to_self`:
+The third parameter of `init`, `import_list`, is a list of "plugin id plus module key" pairs; those modules are merged into the current namespace before exec. This is the underlying mechanism of `api.import_module` and `api.import_to_self`:
 
 ```python
-builder = api.import_to(api.plugin_id, "pages/setting")
+builder = api.import_module(api.plugin_id, "pages/setting")
 api.import_to_self(api.plugin_id, "pages/setting", globals())
 ```
 
@@ -46,7 +46,7 @@ Note that this reads the zip, not the source directory, so after changing source
 - `pet` pet widget
 - `movie` current animation
 - `main_timer` main timer
-- `main_func` runs once per timer tick; physics, animations and plugin callbacks all happen here
+- `tick` runs once per timer tick; physics, animations and plugin callbacks all happen here
 - `load_movie` switch the animation by file name; does not reload when the name is unchanged
 - `mousePressEvent`, `mouseReleaseEvent`, `mouseMoveEvent`, `contextMenuEvent`, `closeEvent` the five overridden handlers: physics stops on press, resumes on release, the pet is dragged, the menu opens on right click, and closing logs the pet id and the engine version
 

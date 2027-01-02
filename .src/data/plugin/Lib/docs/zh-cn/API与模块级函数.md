@@ -18,9 +18,9 @@
 - `top_edge` 上边界
 - `bottom_edge` 下边界
 - `T` 插件自己的翻译器
-- `classes` 声明式菜单项
+- `contracts` 声明式菜单项
 - `main_window` 主窗口
-- `import_to` 初始化另一个插件的模块, 返回是否成功
+- `import_module` 初始化另一个插件的模块, 返回是否成功
 - `import_to_self` 初始化一个模块并合并进当前命名空间, 返回是否成功
 - `restart` 软重启
 
@@ -40,10 +40,10 @@ if not api.import_to_self("lib", "plugin", globals()):
 
 假 import 的写法和真 import 一样，模块 key 里的正斜杠换成点：`pages/setting` 对应 `from .pages.setting import *`。一条 `import_to_self` 配一条假 import，顺序也照着排。
 
-`import_to` 只把那个模块初始化好登记进 `sys.modules`, 不往当前命名空间里塞名字, 返回的是成不成, 不是模块对象:
+`import_module` 只把那个模块初始化好登记进 `sys.modules`, 不往当前命名空间里塞名字, 返回的是成不成, 不是模块对象:
 
 ```python
-if not api.import_to("lib", "about"):
+if not api.import_module("lib", "about"):
     raise RuntimeError("the about module is missing")
 ```
 
@@ -54,19 +54,10 @@ if not api.import_to("lib", "about"):
 ## 模块级
 
 - `api` 注入进来的 API 对象
-- `_menu_items` 已经建好的菜单项
-- `destroy_funcs` 清理函数列表
+- `_destroy_items` 已经建好的菜单项
+- `destroy_hooks` 清理函数列表
 - `destroy` 销毁插件注册的菜单项, 再跑清理函数
-- `execute_action` 包住一次插件操作, 前后分别触发菜单项的 before 和 after
 
-`destroy_funcs` 是给「不是菜单项的东西」登记清理用的，比如一个全局定时器。塞一个无参函数进去，插件卸载时它会被调用。
-
-`execute_action` 适合包住那些耗时、会改状态的操作：
-
-```python
-execute_action(api.plugin_id, reload_plugin)
-```
-
-执行时会先让每个菜单项跑 `before`，再执行 `reload_plugin`，最后跑 `after`。菜单项可以借这两个钩子把自己临时置灰或者改回状态。
+`destroy_hooks` 是给「不是菜单项的东西」登记清理用的，比如一个全局定时器。塞一个无参函数进去，插件卸载时它会被调用。
 
 [返回概述](概述.md)

@@ -10,7 +10,7 @@ from .common.loader import build_state
 from .common.modules import VERSION, Logger
 from .common.state import state
 
-DATA_DIR = os.path.abspath("data")
+DATA_ROOT = os.path.abspath("data")
 
 L = Logger(logging.getLogger(__name__))
 
@@ -29,7 +29,7 @@ def build_logging():
     while len(log_files) > 10:
         os.remove(log_files.pop(0))
 
-    handler_formatter = logging.Formatter(
+    log_formatter = logging.Formatter(
         "[%(levelname)s]<%(pathname)s:%(lineno)d>(%(asctime)s)\n%(message)s\n"
     )
 
@@ -39,13 +39,13 @@ def build_logging():
         ),
         encoding="utf-8",
     )
-    hour_handler.setFormatter(handler_formatter)
+    hour_handler.setFormatter(log_formatter)
     hour_handler.setLevel(logging.WARNING)
 
     last_handler = logging.FileHandler(
         os.path.join(state.dir_path.log, "last.log"), "w", encoding="utf-8"
     )
-    last_handler.setFormatter(handler_formatter)
+    last_handler.setFormatter(log_formatter)
     last_handler.setLevel(logging.DEBUG)
 
     state.logger = logging.getLogger("desktoppet")
@@ -53,7 +53,7 @@ def build_logging():
 
     if sys.stderr is not None:
         console_handler = logging.StreamHandler(sys.stderr)
-        console_handler.setFormatter(handler_formatter)
+        console_handler.setFormatter(log_formatter)
         console_handler.setLevel(logging.DEBUG)
         state.logger.addHandler(console_handler)
 
@@ -63,10 +63,10 @@ def build_logging():
     logging.getLogger().setLevel(logging.WARNING)
 
 
-if not build_state(DATA_DIR):
+if not build_state(DATA_ROOT):
     sys.exit(1)
 T = state.translater
-from .window import Window
+from .window import MainWindow
 
 build_logging()
 
@@ -88,4 +88,4 @@ L.ix(
     right=state.right_edge,
     bottom=state.bottom_edge,
 )
-main_window = Window()
+main_window = MainWindow()

@@ -11,4 +11,6 @@ api.import_to_self("lib", "about", globals())
 
 warm_up()
 
-api.menu_structure = [api.classes.ElementItem("$", api.T.gt("lib.menu.about"), about)]
+api.menu_structure = [
+    api.contracts.ElementItem("$", api.T.gt("lib.menu.about"), show_about)
+]

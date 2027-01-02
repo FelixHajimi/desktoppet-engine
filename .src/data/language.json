@@ -8,10 +8,6 @@
         "zh-cn": "插件 {id} 把模块导入到 {to} 失败, 要导入的插件没有初始化成功",
         "en-us": "Plugin {id} failed to import into {to}, the source plugin did not init"
     },
-    "lg.a.res_i": {
-        "zh-cn": "插件卸载后残留了导入缓存 {id}.{lib}, 已清理",
-        "en-us": "Import cache {id}.{lib} was left by an unloaded plugin, removed it"
-    },
     "lg.a.res_m": {
         "zh-cn": "插件卸载后模块 {name} 仍留在 sys.modules 里, 已清理",
         "en-us": "Module {name} was left in sys.modules by an unloaded plugin, removed it"
@@ -149,8 +145,8 @@
         "en-us": "Pet {pet} needs engine {supported}, current engine is {engine}"
     },
     "lg.ph.bad": {
-        "zh-cn": "物理数值出现 inf 或 nan: 位置 {position}, 速度 {motion}, 已重置到原点",
-        "en-us": "Physics value became inf or nan: position {position}, motion {motion}, reset to origin"
+        "zh-cn": "物理数值出现 inf 或 nan: 位置 {position}, 速度 {velocity}, 已重置到原点",
+        "en-us": "Physics value became inf or nan: position {position}, velocity {velocity}, reset to origin"
     },
     "lg.t.fb_miss": {
         "zh-cn": "{name} 既没有译文也没有默认文本, 已显示占位符",

@@ -22,7 +22,7 @@ class Tree(QtWidgets.QTreeWidget):
     Labels arrive already translated, the tree only knows how to show them
     """
 
-    chosen = QtCore.Signal(str)
+    path_chosen = QtCore.Signal(str)
 
     def __init__(self, parent: typing.Optional[QtWidgets.QWidget] = None):
         super().__init__(parent)
@@ -53,4 +53,4 @@ class Tree(QtWidgets.QTreeWidget):
         if not path:
             item.setExpanded(not item.isExpanded())
             return
-        self.chosen.emit(path)
+        self.path_chosen.emit(path)

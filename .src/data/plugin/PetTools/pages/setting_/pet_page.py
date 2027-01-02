@@ -2,7 +2,7 @@ import typing
 
 if typing.TYPE_CHECKING:
     from Lib.plugin import *
-    
+
     from .builder import *
 
 api.import_to_self("lib", "plugin", globals())
@@ -23,7 +23,7 @@ class PetPage(QtWidgets.QWidget):
         self.page_structure: typing.Dict[str, typing.Any] = {
             "id": {
                 "_type": "item",
-                "_valueType": "lineedit",
+                "_value_type": "lineedit",
                 "_id": "id",
                 "_label": {"zh-cn": "id", "en-us": "id"},
                 "_placeholder": {"zh-cn": "宠物 id", "en-us": "Pet id"},
@@ -31,7 +31,7 @@ class PetPage(QtWidgets.QWidget):
             },
             "name": {
                 "_type": "item",
-                "_valueType": "lineedit",
+                "_value_type": "lineedit",
                 "_id": "name",
                 "_label": {"zh-cn": "名称", "en-us": "Name"},
                 "_placeholder": {"zh-cn": "宠物名称", "en-us": "Pet name"},
@@ -39,7 +39,7 @@ class PetPage(QtWidgets.QWidget):
             },
             "description": {
                 "_type": "item",
-                "_valueType": "lineedit",
+                "_value_type": "lineedit",
                 "_id": "description",
                 "_label": {"zh-cn": "描述", "en-us": "Description"},
                 "_placeholder": {"zh-cn": "宠物描述", "en-us": "Pet description"},
@@ -50,7 +50,7 @@ class PetPage(QtWidgets.QWidget):
             },
             "author": {
                 "_type": "item",
-                "_valueType": "lineedit",
+                "_value_type": "lineedit",
                 "_id": "author",
                 "_label": {"zh-cn": "作者", "en-us": "Author"},
                 "_placeholder": {"zh-cn": "作者", "en-us": "Author"},
@@ -58,7 +58,7 @@ class PetPage(QtWidgets.QWidget):
             },
             "icon": {
                 "_type": "item",
-                "_valueType": "lineedit",
+                "_value_type": "lineedit",
                 "_id": "icon",
                 "_label": {"zh-cn": "图标", "en-us": "Icon"},
                 "_placeholder": {"zh-cn": "图标路径", "en-us": "Icon path"},
@@ -66,7 +66,7 @@ class PetPage(QtWidgets.QWidget):
             },
             "version": {
                 "_type": "item",
-                "_valueType": "lineedit",
+                "_value_type": "lineedit",
                 "_id": "version",
                 "_label": {"zh-cn": "支持版本", "en-us": "Version"},
                 "_placeholder": {"zh-cn": "空格分隔", "en-us": "Space separated"},
@@ -80,7 +80,7 @@ class PetPage(QtWidgets.QWidget):
                 "_label": {"zh-cn": "桌宠大小", "en-us": "Pet Size"},
                 "width": {
                     "_type": "item",
-                    "_valueType": "spinbox",
+                    "_value_type": "spinbox",
                     "_id": "pet_size.width",
                     "_label": {"zh-cn": "宽", "en-us": "Width"},
                     "_min": 1,
@@ -91,7 +91,7 @@ class PetPage(QtWidgets.QWidget):
                 },
                 "height": {
                     "_type": "item",
-                    "_valueType": "spinbox",
+                    "_value_type": "spinbox",
                     "_id": "pet_size.height",
                     "_label": {"zh-cn": "高", "en-us": "Height"},
                     "_min": 1,
@@ -103,7 +103,7 @@ class PetPage(QtWidgets.QWidget):
             },
             "load_plugin": {
                 "_type": "item",
-                "_valueType": "lineedit",
+                "_value_type": "lineedit",
                 "_id": "load_plugin",
                 "_label": {"zh-cn": "加载插件", "en-us": "Load Plugin"},
                 "_placeholder": {
@@ -117,7 +117,7 @@ class PetPage(QtWidgets.QWidget):
             },
             "acceleration": {
                 "_type": "item",
-                "_valueType": "lineedit",
+                "_value_type": "lineedit",
                 "_id": "acceleration",
                 "_label": {"zh-cn": "加速度", "en-us": "Acceleration"},
                 "_placeholder": {"zh-cn": "逗号分隔", "en-us": "Comma separated"},
@@ -131,7 +131,7 @@ class PetPage(QtWidgets.QWidget):
                 "_label": {"zh-cn": "弹性", "en-us": "Elasticity"},
                 "left": {
                     "_type": "item",
-                    "_valueType": "spinbox",
+                    "_value_type": "spinbox",
                     "_id": "elasticity.left",
                     "_label": {"zh-cn": "左", "en-us": "Left"},
                     "_min": 0,
@@ -142,7 +142,7 @@ class PetPage(QtWidgets.QWidget):
                 },
                 "right": {
                     "_type": "item",
-                    "_valueType": "spinbox",
+                    "_value_type": "spinbox",
                     "_id": "elasticity.right",
                     "_label": {"zh-cn": "右", "en-us": "Right"},
                     "_min": 0,
@@ -153,7 +153,7 @@ class PetPage(QtWidgets.QWidget):
                 },
                 "top": {
                     "_type": "item",
-                    "_valueType": "spinbox",
+                    "_value_type": "spinbox",
                     "_id": "elasticity.top",
                     "_label": {"zh-cn": "上", "en-us": "Top"},
                     "_min": 0,
@@ -164,7 +164,7 @@ class PetPage(QtWidgets.QWidget):
                 },
                 "bottom": {
                     "_type": "item",
-                    "_valueType": "spinbox",
+                    "_value_type": "spinbox",
                     "_id": "elasticity.bottom",
                     "_label": {"zh-cn": "下", "en-us": "Bottom"},
                     "_min": 0,
@@ -179,7 +179,7 @@ class PetPage(QtWidgets.QWidget):
                 "_label": {"zh-cn": "摩擦力", "en-us": "Friction"},
                 "left": {
                     "_type": "item",
-                    "_valueType": "spinbox",
+                    "_value_type": "spinbox",
                     "_id": "friction.left",
                     "_label": {"zh-cn": "左", "en-us": "Left"},
                     "_min": 0,
@@ -190,7 +190,7 @@ class PetPage(QtWidgets.QWidget):
                 },
                 "right": {
                     "_type": "item",
-                    "_valueType": "spinbox",
+                    "_value_type": "spinbox",
                     "_id": "friction.right",
                     "_label": {"zh-cn": "右", "en-us": "Right"},
                     "_min": 0,
@@ -201,7 +201,7 @@ class PetPage(QtWidgets.QWidget):
                 },
                 "top": {
                     "_type": "item",
-                    "_valueType": "spinbox",
+                    "_value_type": "spinbox",
                     "_id": "friction.top",
                     "_label": {"zh-cn": "上", "en-us": "Top"},
                     "_min": 0,
@@ -212,7 +212,7 @@ class PetPage(QtWidgets.QWidget):
                 },
                 "bottom": {
                     "_type": "item",
-                    "_valueType": "spinbox",
+                    "_value_type": "spinbox",
                     "_id": "friction.bottom",
                     "_label": {"zh-cn": "下", "en-us": "Bottom"},
                     "_min": 0,

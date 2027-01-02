@@ -6,7 +6,7 @@ if typing.TYPE_CHECKING:
 
 api.import_to_self("lib", "plugin", globals())
 
-L = api.classes.Logger(logging.getLogger(__name__))
+L = api.contracts.Logger(logging.getLogger(__name__))
 T = api.T
 
 
@@ -23,22 +23,22 @@ class CommandExecutor:
         self,
         args: typing.Union[typing.List[str], str],
         index: int = 0,
-        result: str = "num",
+        result_type: str = "num",
     ) -> typing.Any:
         value_map: typing.Dict[str, typing.Tuple[typing.Any, str]] = {
             "$pos": (api.v.position, "list"),
             "$pos.0": (api.v.position[0], "num"),
             "$pos.1": (api.v.position[1], "num"),
-            "$motion": (api.v.motion, "list"),
-            "$motion.0": (api.v.motion[0], "num"),
-            "$motion.1": (api.v.motion[1], "num"),
-            "$phy_sim": (api.v.physical_sim, "bool"),
+            "$motion": (api.v.velocity, "list"),
+            "$motion.0": (api.v.velocity[0], "num"),
+            "$motion.1": (api.v.velocity[1], "num"),
+            "$phy_sim": (api.v.physics_enabled, "bool"),
         }
         value_map = {
             key: value_map[key]
             for key in sorted(value_map, key=lambda key: len(key), reverse=True)
         }
-        if result == "string":
+        if result_type == "string":
             arg = args
         elif index <= len(args) - 1:
             arg = args[index]
@@ -46,30 +46,30 @@ class CommandExecutor:
             arg = "0"
         try:
             for key, value in value_map.items():
-                if value[1] == result or result == "string":
+                if value[1] == result_type or result_type == "string":
                     arg = arg.replace(key, str(value[0]))
                 else:
                     arg = arg.replace(
                         key,
-                        {"num": "0", "list": "[]", "bool": "False"}[result],
+                        {"num": "0", "list": "[]", "bool": "False"}[result_type],
                     )
-            if result != "string":
+            if result_type != "string":
                 return eval(arg)
             return arg
         except Exception:
-            return {"num": 0, "list": [], "bool": False}[result]
+            return {"num": 0, "list": [], "bool": False}[result_type]
 
     def pos(self, *args: str):
         api.v.position = [self._parse_arg(args, 0), self._parse_arg(args, 1)]
 
     def motion(self, *args: str):
-        api.v.motion = [self._parse_arg(args, 0), self._parse_arg(args, 1)]
+        api.v.velocity = [self._parse_arg(args, 0), self._parse_arg(args, 1)]
 
-    def phy_sim(self, *args: str):
-        api.v.physical_sim = bool(self._parse_arg(args, 0))
+    def physical_sim(self, *args: str):
+        api.v.physics_enabled = bool(self._parse_arg(args, 0))
 
     def log(self, *args: str):
-        self._output(self._parse_arg("".join(args), result="string"))
+        self._output(self._parse_arg("".join(args), result_type="string"))
 
     def acc(self, *args: str):
         config = api.pet_config
@@ -119,15 +119,17 @@ class CommandExecutor:
             (api.right_edge - pet_size[0]) / 2,
             api.bottom_edge - pet_size[1],
         ]
-        api.v.motion = [0, 0]
-        api.v.physical_sim = True
+        api.v.velocity = [0, 0]
+        api.v.physics_enabled = True
         api.v.last_pos = QtCore.QPoint()
 
     def anim(self, *args: str):
-        self._main_window.load_movie(self._parse_arg("".join(args), result="string"))
+        self._main_window.load_movie(
+            self._parse_arg("".join(args), result_type="string")
+        )
 
     def movie(self, *args: str):
-        path = self._parse_arg("".join(args), result="string")
+        path = self._parse_arg("".join(args), result_type="string")
         if path != self._main_window.movie.fileName():
             self._main_window.movie.setFileName(path)
             self._main_window.movie.jumpToFrame(0)
@@ -140,7 +142,7 @@ class CommandExecutor:
         self._main_window.movie.setPaused(bool(self._parse_arg(args)))
 
     def anim_switch(self, *args: str):
-        api.v.anim_switch = bool(self._parse_arg(args))
+        api.v.animation_enabled = bool(self._parse_arg(args))
 
     def hide(self, *args: str):
         self._main_window.setHidden(bool(self._parse_arg(args)))
@@ -152,8 +154,8 @@ class CommandExecutor:
 Window:
     PressPos: {api.v.press_pos}
     Position: {api.v.position}
-    Motion: {api.v.motion}
-    PhysicalSim: {api.v.physical_sim}
+    Motion: {api.v.velocity}
+    PhysicalSim: {api.v.physics_enabled}
     LastPos: {api.v.last_pos}
 
     PetConfig:
@@ -236,12 +238,12 @@ class CommandLinePage(QtWidgets.QWidget):
             self.append_output(T.gt("pt.cl.log.failed", error=error))
 
     def parse(self, command: str) -> typing.List[typing.List[str]]:
-        result: typing.List[typing.List[str]] = []
+        result_type: typing.List[typing.List[str]] = []
         for line in command.splitlines():
             parts = line.split()
             if parts:
-                result.append(parts)
-        return result
+                result_type.append(parts)
+        return result_type
 
     def run(
         self, script: typing.List[typing.List[str]]

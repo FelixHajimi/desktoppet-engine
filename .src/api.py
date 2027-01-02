@@ -9,15 +9,14 @@ from dataclasses import dataclass
 from qtpy import QtCore
 
 from .common.loader import build_state
-from .common.menu import ContainerItem, ContainerItemHead, ElementItem, MenuStructure
-from .common.modules import Logger, Translater
+from .common.menu import ContainerItem, ContainerItemHeader, ElementItem, MenuStructure
+from .common.modules import Logger, Translator
 from .common.state import state
 
 if typing.TYPE_CHECKING:
     from .plugin_manager import PluginManager
-    from .window import Window
+    from .window import MainWindow
 
-import_files: typing.Dict[typing.Tuple[str, str], typing.Dict[str, typing.Any]] = {}
 L = Logger(logging.getLogger(__name__))
 T = state.translater
 
@@ -30,10 +29,6 @@ def purge_residue(plugin_manager: "PluginManager"):
         if name.startswith("plugin_"):
             L.wx(T, "lg.a.res_m", name=name)
             sys.modules.pop(name, None)
-    for plugin_id, key in list(import_files):
-        if plugin_id not in plugin_manager.plugins:
-            L.wx(T, "lg.a.res_i", id=plugin_id, lib=key)
-            import_files.pop((plugin_id, key), None)
 
 
 def check_resource_paths():
@@ -56,20 +51,20 @@ def check_resource_paths():
 
 @dataclass
 class UpdateFuncItem:
-    func: typing.Callable
+    callback: typing.Callable
     delay: int
     last_time: float
 
 
 @dataclass
-class Classes:
+class Contracts:
     ElementItem: object = ElementItem
-    ContainerItemHead: object = ContainerItemHead
+    ContainerItemHeader: object = ContainerItemHeader
     ContainerItem: object = ContainerItem
     MenuStructure: object = MenuStructure
     UpdateFuncItem: object = UpdateFuncItem
 
-    Translater: object = Translater
+    Translator: object = Translator
     Logger: object = Logger
 
 
@@ -77,7 +72,7 @@ class API:
     menu_structure: MenuStructure
 
     def __init__(
-        self, plugin_id: str, plugin_zipfile: zipfile.ZipFile, main_window: "Window"
+        self, plugin_id: str, plugin_zipfile: zipfile.ZipFile, main_window: "MainWindow"
     ):
         self.v = main_window.v
         self.plugin_manager = main_window.plugin_manager
@@ -87,14 +82,16 @@ class API:
         self.pet_config = state.pet_config
         self.setting = state.setting
         self.dir_path = state.dir_path
-        self.data_dir = os.path.join(state.dir_path.pet[0], "plugin_data", plugin_id)
-        os.makedirs(self.data_dir, exist_ok=True)
+        self.plugin_data_dir = os.path.join(
+            state.dir_path.pet[0], "plugin_data", plugin_id
+        )
+        os.makedirs(self.plugin_data_dir, exist_ok=True)
         self.left_edge = state.left_edge
         self.right_edge = state.right_edge
         self.top_edge = state.top_edge
         self.bottom_edge = state.bottom_edge
 
-        def get_translater(plugin_zipfile=plugin_zipfile) -> Translater:
+        def get_translater(plugin_zipfile=plugin_zipfile) -> Translator:
             language = (
                 json.load(plugin_zipfile.open("language.json"))
                 if "language.json" in plugin_zipfile.namelist()
@@ -105,24 +102,24 @@ class API:
                 if "fallback.json" in plugin_zipfile.namelist()
                 else {}
             )
-            return Translater(language, fallback, state.setting.language)
+            return Translator(language, fallback, state.setting.language)
 
         self.T = get_translater()
 
-        self.classes = Classes()
+        self.contracts = Contracts()
         self.main_window = main_window
 
-    def import_to(
+    def import_module(
         self,
         plugin_id: str,
         key: str,
-        import_list: typing.Optional[typing.List[typing.Tuple[str, str]]] = None,
+        imports: typing.Optional[typing.List[typing.Tuple[str, str]]] = None,
     ) -> bool:
-        to_module = f"plugin_{plugin_id}.{key}"
-        if to_module in sys.modules:
+        to_module_name = f"plugin_{plugin_id}.{key}"
+        if to_module_name in sys.modules:
             return True
-        if not self.plugin_manager.init(plugin_id, key, import_list):
-            L.wx(T, "lg.a.imp_to_fail", id=self.plugin_id, to=to_module)
+        if not self.plugin_manager.init(plugin_id, key, imports):
+            L.wx(T, "lg.a.imp_to_fail", id=self.plugin_id, to=to_module_name)
             return False
         return True
 
@@ -131,7 +128,7 @@ class API:
     ) -> bool:
         if plugin_id not in self.plugin_manager.plugins:
             self.plugin_manager.load(plugin_id)
-        if not self.import_to(plugin_id, key):
+        if not self.import_module(plugin_id, key):
             return False
         module = sys.modules[f"plugin_{plugin_id}.{key}"]
         for name, value in vars(module).items():
@@ -142,8 +139,8 @@ class API:
 
     def restart(self):
         def _exec():
-            data_dir = os.path.dirname(state.dir_path.setting)
-            if not build_state(data_dir, T):
+            data_root = os.path.dirname(state.dir_path.setting)
+            if not build_state(data_root, T):
                 return
             check_resource_paths()
             old_window = self.main_window
@@ -154,10 +151,10 @@ class API:
             purge_residue(old_window.plugin_manager)
 
             from . import init
-            from .window import Window
+            from .window import MainWindow
 
             try:
-                new_window = Window()
+                new_window = MainWindow()
             except Exception:
                 L.ex(T, "lg.a.rs_win_fail")
                 old_window.main_timer.start(20)

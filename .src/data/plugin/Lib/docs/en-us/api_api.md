@@ -18,9 +18,9 @@ No import is needed inside plugin modules; writing `api.` directly refers to it.
 - `top_edge` top edge
 - `bottom_edge` bottom edge
 - `T` this plugin's own translater
-- `classes` declarative menu items
+- `contracts` declarative menu items
 - `main_window` main window
-- `import_to` initialize another plugin's module and report whether it worked
+- `import_module` initialize another plugin's module and report whether it worked
 - `import_to_self` initialize a module and merge it into the current namespace, reporting whether it worked
 - `restart` soft restart
 
@@ -40,10 +40,10 @@ The `TYPE_CHECKING` block above is a fake import: it does not run at runtime and
 
 The fake import is written exactly like a real import, with the forward slashes in the module key replaced by dots: `pages/setting` corresponds to `from .pages.setting import *`. Pair each `import_to_self` with one fake import, in the same order.
 
-`import_to` only initializes that module and registers it in `sys.modules`; it puts no names into the current namespace, and it returns whether it worked, not the module object:
+`import_module` only initializes that module and registers it in `sys.modules`; it puts no names into the current namespace, and it returns whether it worked, not the module object:
 
 ```python
-if not api.import_to("lib", "about"):
+if not api.import_module("lib", "about"):
     raise RuntimeError("the about module is missing")
 ```
 
@@ -54,19 +54,10 @@ When the module is already in `sys.modules` it counts as success and is not run 
 ## Module level
 
 - `api` the injected API object
-- `_menu_items` already created menu items
-- `destroy_funcs` cleanup function list
+- `_destroy_items` already created menu items
+- `destroy_hooks` cleanup function list
 - `destroy` destroy the menu items registered by the plugin, then run the cleanup functions
-- `execute_action` wrap one plugin operation, triggering each menu item's `before` and `after` around it
 
-`destroy_funcs` is for registering cleanup of things that are not menu items, such as a global timer. Append a zero-argument function; it is called when the plugin unloads.
-
-`execute_action` suits time-consuming operations that change state:
-
-```python
-execute_action(api.plugin_id, reload_plugin)
-```
-
-During execution every menu item runs `before`, then `reload_plugin` runs, then `after`. Menu items can use these two hooks to temporarily grey themselves out or restore their state.
+`destroy_hooks` is for registering cleanup of things that are not menu items, such as a global timer. Append a zero-argument function; it is called when the plugin unloads.
 
 [Back to the overview](overview.md)

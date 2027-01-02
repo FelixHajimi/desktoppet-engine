@@ -13,7 +13,7 @@ api.import_to_self("lib", "plugin", globals())
 api.import_to_self("lib", "markdown", globals())
 api.import_to_self("lib", "tree", globals())
 
-L = api.classes.Logger(logging.getLogger(__name__))
+L = api.contracts.Logger(logging.getLogger(__name__))
 T = api.T
 
 DOC_INDEX = "docs/index.json"
@@ -128,7 +128,7 @@ class HelpPage(QtWidgets.QWidget):
         splitter.setSizes([200, 740])
         layout.addWidget(splitter)
 
-        self.tree.chosen.connect(self.show_doc)
+        self.tree.path_chosen.connect(self.show_doc)
         self.view.anchorClicked.connect(self.follow_link)
         self.tree.set_nodes(load_nodes(index, self.language))
         L.dx(T, "lib.doc.built", count=self.tree.topLevelItemCount())

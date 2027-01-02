@@ -5,14 +5,14 @@ import typing
 
 from .dir import DirPath, Image, Pet, Resource
 from .fallback import FALLBACK_MAP
-from .modules import VERSION, Logger, PetConfig, Setting, Translater
+from .modules import VERSION, Logger, PetConfig, Setting, Translator
 from .state import state
 
 L = Logger(logging.getLogger(__name__))
 
 
 def find_pet(
-    pets_dir: str, load_pet: str, T: Translater
+    pets_dir: str, load_pet: str, T: Translator
 ) -> typing.Optional[typing.Tuple[str, PetConfig, Pet]]:
     try:
         pet_folders = os.listdir(pets_dir)
@@ -24,10 +24,10 @@ def find_pet(
         pet_dir = os.path.abspath(os.path.join(pets_dir, pet_folder))
         try:
             with open(os.path.join(pet_dir, "config.json"), encoding="utf-8") as f:
-                content = json.load(f)
-            if content.get("id") != load_pet:
+                pet_config = json.load(f)
+            if pet_config.get("id") != load_pet:
                 continue
-            pet_config = PetConfig(**content)
+            pet_config = PetConfig(**pet_config)
             if VERSION not in pet_config.version:
                 L.wx(
                     T,
@@ -70,7 +70,7 @@ def find_pet(
     return None
 
 
-def build_resource(resource_dir: str, T: Translater) -> typing.Optional[Resource]:
+def build_resource(resource_dir: str, T: Translator) -> typing.Optional[Resource]:
     image_dir = os.path.join(resource_dir, "image")
     try:
         icon = {
@@ -87,9 +87,9 @@ def build_resource(resource_dir: str, T: Translater) -> typing.Optional[Resource
     return Resource(image=(image_dir, Image(icon=icon, movie=movie)))
 
 
-def build_state(data_dir: str, T: typing.Optional[Translater] = None) -> bool:
+def build_state(data_dir: str, T: typing.Optional[Translator] = None) -> bool:
     if T is None:
-        state.translater = Translater({}, FALLBACK_MAP, "en-us")
+        state.translater = Translator({}, FALLBACK_MAP, "en-us")
         T = state.translater
 
     setting_path = os.path.join(data_dir, "setting.json")

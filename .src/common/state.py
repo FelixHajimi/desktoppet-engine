@@ -2,15 +2,15 @@ from dataclasses import dataclass
 from logging import Logger
 
 from .dir import DirPath
-from .modules import PetConfig, Setting, Translater
+from .modules import PetConfig, Setting, Translator
 
 
 @dataclass
-class State:
+class GlobalValue:
     setting: Setting = None
     pet_config: PetConfig = None
     dir_path: DirPath = None
-    translater: Translater = None
+    translater: Translator = None
     logger: Logger = None
     left_edge: int = 0
     right_edge: int = 0
@@ -18,4 +18,4 @@ class State:
     bottom_edge: int = 0
 
 
-state = State()
+state = GlobalValue()

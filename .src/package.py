@@ -6,7 +6,7 @@ from pathlib import Path
 def package_global_plugins(source_path: str, out_file: str):
     source = Path(source_path)
     with zipfile.ZipFile(out_file, "w", zipfile.ZIP_DEFLATED) as f:
-        for root, dirs, files in os.walk(source):
+        for root, _, files in os.walk(source):
             for file in files:
                 full_name = Path(root) / file
                 zip_path = full_name.relative_to(source)

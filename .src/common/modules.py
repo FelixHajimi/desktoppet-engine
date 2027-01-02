@@ -14,10 +14,10 @@ VERSION = "pre-0.0"
 class Logger:
     def __init__(self, logger: logging.Logger):
         self.logger = logger
-        self.dx = self.factory(self.d)
-        self.ix = self.factory(self.i)
-        self.wx = self.factory(self.w)
-        self.ex = self.factory(self.e)
+        self.dx = self.make_shortcut(self.d)
+        self.ix = self.make_shortcut(self.i)
+        self.wx = self.make_shortcut(self.w)
+        self.ex = self.make_shortcut(self.e)
 
     def d(self, message: str, stacklevel: int = 1):
         """debug"""
@@ -35,16 +35,16 @@ class Logger:
         """error"""
         self.logger.exception(message, stack_info=True, stacklevel=stacklevel + 1)
 
-    def factory(self, kind: typing.Callable):
-        def warp(
-            translater: "Translater",
+    def make_shortcut(self, kind: typing.Callable):
+        def wrap(
+            translater: "Translator",
             text_key: str,
             fallback: typing.Optional[str] = None,
             **kwargs,
         ):
             kind(translater.gt(text_key, fallback=fallback, **kwargs), stacklevel=2)
 
-        return warp
+        return wrap
 
 
 L = Logger(logging.getLogger(__name__))
@@ -91,7 +91,7 @@ class PluginData:
     api: typing.Optional["API"]
 
 
-class Translater:
+class Translator:
     def __init__(
         self,
         text_map: typing.Dict[str, typing.Dict[str, typing.Any]],
@@ -155,10 +155,10 @@ class Translater:
 
 
 @dataclass
-class Variable:
+class RunningState:
     press_pos: QtCore.QPoint
     position: typing.List[float]
-    motion: typing.List[float]
-    physical_sim: bool
-    anim_switch: bool
+    velocity: typing.List[float]
+    physics_enabled: bool
+    animation_enabled: bool
     last_pos: QtCore.QPoint

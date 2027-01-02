@@ -28,16 +28,16 @@ from desktoppet.common.modules import (  # pyright: ignore[reportMissingImports]
     Logger,
     PetConfig,
     PluginConfig,
+    RunningState,
     Setting,
-    Translater,
-    Variable,
+    Translator,
 )
 from desktoppet.common.state import state  # pyright: ignore[reportMissingImports]
 from desktoppet.physics import step  # pyright: ignore[reportMissingImports]
 from desktoppet.plugin_manager import PluginManager  # pyright: ignore[reportMissingImports]
 
 ENTER_CODE = """
-api.menu_structure = [api.classes.ElementItem("$", "Demo", lambda: None)]
+api.menu_structure = [api.contracts.ElementItem("$", "Demo", lambda: None)]
 
 
 def destroy():
@@ -52,7 +52,7 @@ SYNCED_MODULES = (
 )
 
 
-def sync_translater(T: Translater):
+def sync_translater(T: Translator):
     state.translater = T
     for name in SYNCED_MODULES:
         module = sys.modules.get(name)
@@ -78,13 +78,13 @@ def make_pet_config(
     )
 
 
-def make_variable(position=(0, 0), motion=(0, 0)) -> Variable:
-    return Variable(
+def make_variable(position=(0, 0), velocity=(0, 0)) -> RunningState:
+    return RunningState(
         press_pos=None,
         position=list(position),
-        motion=list(motion),
-        physical_sim=True,
-        anim_switch=True,
+        velocity=list(velocity),
+        physics_enabled=True,
+        animation_enabled=True,
         last_pos=None,
     )
 
@@ -113,7 +113,7 @@ def make_plugin_zip(
 
 
 def setup_state(pet_root: str, plugin_dir: str, plugin_files: list[str]):
-    sync_translater(Translater({}, FALLBACK_MAP, "zh-cn"))
+    sync_translater(Translator({}, FALLBACK_MAP, "zh-cn"))
     state.setting = Setting(load_pet="test", language="zh-cn")
     state.pet_config = make_pet_config()
     state.dir_path = DirPath(
@@ -169,70 +169,70 @@ def make_capture_logger(name: str) -> tuple[Logger, CaptureHandler]:
 
 class PhysicsTest(unittest.TestCase):
     def test_left_boundary_is_clamped(self):
-        v = make_variable(position=(0, 0), motion=(-10, 0))
+        v = make_variable(position=(0, 0), velocity=(-10, 0))
         step(v, make_pet_config(pet_size=(10, 10)), 0, 100, 0, 100)
         self.assertEqual(v.position, [0, 0])
-        self.assertEqual(v.motion[0], 0)
+        self.assertEqual(v.velocity[0], 0)
 
     def test_right_boundary_is_clamped(self):
-        v = make_variable(position=(95, 0), motion=(10, 0))
+        v = make_variable(position=(95, 0), velocity=(10, 0))
         step(v, make_pet_config(pet_size=(10, 10)), 0, 100, 0, 100)
         self.assertEqual(v.position, [90, 0])
-        self.assertEqual(v.motion[0], 0)
+        self.assertEqual(v.velocity[0], 0)
 
     def test_bottom_boundary_is_clamped(self):
-        v = make_variable(position=(0, 95), motion=(0, 10))
+        v = make_variable(position=(0, 95), velocity=(0, 10))
         step(v, make_pet_config(pet_size=(10, 10)), 0, 100, 0, 100)
         self.assertEqual(v.position, [0, 90])
-        self.assertEqual(v.motion[1], 0)
+        self.assertEqual(v.velocity[1], 0)
 
     def test_elasticity_decays_motion(self):
-        v = make_variable(position=(95, 0), motion=(10, 0))
+        v = make_variable(position=(95, 0), velocity=(10, 0))
         config = make_pet_config(
             pet_size=(10, 10), elasticity={"right": 50, "left": 50}
         )
         step(v, config, 0, 100, 0, 100)
-        self.assertEqual(v.motion[0], -5)
+        self.assertEqual(v.velocity[0], -5)
         self.assertEqual(v.position, [85, 0])
 
 
-class TranslaterTest(unittest.TestCase):
+class TranslatorTest(unittest.TestCase):
     def test_missing_key_returns_given_fallback(self):
-        T = Translater({}, FALLBACK_MAP, "zh-cn")
+        T = Translator({}, FALLBACK_MAP, "zh-cn")
         self.assertEqual(T.gt("no.such.key", "fallback"), "fallback")
         self.assertIn("no.such.key", T.missing_keys)
 
     def test_missing_key_uses_fallback_map(self):
-        T = Translater({}, FALLBACK_MAP, "zh-cn")
+        T = Translator({}, FALLBACK_MAP, "zh-cn")
         self.assertEqual(
             T.gt("lg.p.nf", id="demo", count=2),
             FALLBACK_MAP["lg.p.nf"].format(id="demo", count=2),
         )
 
     def test_unknown_key_without_fallback_is_marked(self):
-        T = Translater({}, FALLBACK_MAP, "zh-cn")
+        T = Translator({}, FALLBACK_MAP, "zh-cn")
         self.assertEqual(T.gt("no.such.key"), "[fallback:no.such.key]")
 
     def test_missing_language_falls_back_to_en_us(self):
-        T = Translater({"k": {"en-us": "Hello"}}, FALLBACK_MAP, "zh-cn")
+        T = Translator({"k": {"en-us": "Hello"}}, FALLBACK_MAP, "zh-cn")
         self.assertEqual(T.gt("k", "fallback"), "Hello")
 
     def test_text_map_wins_over_fallback_map(self):
-        T = Translater({"lg.p.nf": {"zh-cn": "找不到插件 {id}"}}, FALLBACK_MAP, "zh-cn")
+        T = Translator({"lg.p.nf": {"zh-cn": "找不到插件 {id}"}}, FALLBACK_MAP, "zh-cn")
         self.assertEqual(T.gt("lg.p.nf", None, id="demo", count=1), "找不到插件 demo")
 
     def test_placeholders_are_filled(self):
-        T = Translater({"k": {"zh-cn": "加载 {id}"}}, FALLBACK_MAP, "zh-cn")
+        T = Translator({"k": {"zh-cn": "加载 {id}"}}, FALLBACK_MAP, "zh-cn")
         self.assertEqual(T.gt("k", "", id="lib"), "加载 lib")
 
     def test_missing_key_is_recorded_once(self):
-        T = Translater({}, FALLBACK_MAP, "zh-cn")
+        T = Translator({}, FALLBACK_MAP, "zh-cn")
         T.gt("dup.key", "a")
         T.gt("dup.key", "a")
         self.assertEqual(len([key for key in T.missing_keys if key == "dup.key"]), 1)
 
     def test_configure_swaps_map_and_resets_missing(self):
-        T = Translater({}, FALLBACK_MAP, "zh-cn")
+        T = Translator({}, FALLBACK_MAP, "zh-cn")
         T.gt("no.such.key", "a")
         self.assertTrue(T.missing_keys)
         T.configure({"k": {"zh-cn": "新"}}, FALLBACK_MAP, "zh-cn")
@@ -243,11 +243,11 @@ class TranslaterTest(unittest.TestCase):
 class LoggerTest(unittest.TestCase):
     def test_factory_keeps_log_levels(self):
         lg, handler = make_capture_logger("test.logger.level")
-        T = Translater({}, FALLBACK_MAP, "zh-cn")
+        T = Translator({}, FALLBACK_MAP, "zh-cn")
         lg.dx(T, "lg.p.nf", id="demo", count=1)
         lg.ix(T, "lg.p.ld_ok", id="demo", name="演示", enter="enter")
         lg.wx(T, "lg.w.icon_miss", icon="icon.png")
-        lg.ex(T, "lg.ph.bad", position=[0, 0], motion=[1, 1])
+        lg.ex(T, "lg.ph.bad", position=[0, 0], velocity=[1, 1])
         levels = [record.levelno for record in handler.records]
         self.assertEqual(
             levels,
@@ -256,7 +256,7 @@ class LoggerTest(unittest.TestCase):
 
     def test_wx_translates_message(self):
         lg, handler = make_capture_logger("test.logger.translate")
-        T = Translater(
+        T = Translator(
             {"lg.w.icon_miss": {"zh-cn": "找不到图标 {icon}"}}, FALLBACK_MAP, "zh-cn"
         )
         lg.wx(T, "lg.w.icon_miss", icon="icon.png")
@@ -264,13 +264,13 @@ class LoggerTest(unittest.TestCase):
 
     def test_explicit_fallback_is_used(self):
         lg, handler = make_capture_logger("test.logger.fallback")
-        T = Translater({}, FALLBACK_MAP, "zh-cn")
+        T = Translator({}, FALLBACK_MAP, "zh-cn")
         lg.wx(T, "no.such.key", "raw {name}", name="value")
         self.assertEqual(handler.records[0].getMessage(), "raw value")
 
     def test_factory_reports_caller_location(self):
         lg, handler = make_capture_logger("test.logger.where.factory")
-        T = Translater({}, FALLBACK_MAP, "zh-cn")
+        T = Translator({}, FALLBACK_MAP, "zh-cn")
         line = inspect.currentframe().f_lineno + 1
         lg.wx(T, "lg.w.movie_miss", movie="idle.gif")
         record = handler.records[0]
@@ -331,7 +331,7 @@ class PluginManagerTest(unittest.TestCase):
         self.assertEqual(plugin[1].modules, ["plugin_demo.enter"])
 
         structure = []
-        self.manager.join_menu_structure("demo", structure)
+        self.manager.merge_menu_structure("demo", structure)
         self.assertEqual(len(structure), 2)
         self.assertEqual(structure[1].label, "Demo")
 
@@ -377,7 +377,7 @@ class PluginManagerTest(unittest.TestCase):
         self.assertTrue(self.manager.init("demo"))
         self.assertTrue(self.manager.load("other"))
         api = self.manager.get_plugin("demo")[1].api
-        self.assertTrue(api.import_to("other", "enter"))
+        self.assertTrue(api.import_module("other", "enter"))
         other_api = self.manager.get_plugin("other")[1].api
         self.assertIs(sys.modules["plugin_other.enter"].api, other_api)
 
@@ -387,7 +387,7 @@ class PluginManagerTest(unittest.TestCase):
             api=types.SimpleNamespace(
                 update_func=[
                     UpdateFuncItem(
-                        func=lambda: calls.append(1), delay=50, last_time=0.0
+                        callback=lambda: calls.append(1), delay=50, last_time=0.0
                     )
                 ]
             )

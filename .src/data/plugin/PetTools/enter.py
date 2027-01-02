@@ -15,9 +15,9 @@ api.import_to_self(api.plugin_id, "pages/plugin_manage", globals())
 api.import_to_self(api.plugin_id, "pages/setting", globals())
 
 
-class MainWindow(Core.PluginMenuItemTemplate):
+class MainWindow(Core.BaseMenuItem):
     window: QtWidgets.QTabWidget
-    plugin_manage: "PluginManage"
+    plugin_manage: "PluginManagePage"
     setting: "SettingPage"
     command_line: "CommandLinePage"
 
@@ -28,7 +28,7 @@ class MainWindow(Core.PluginMenuItemTemplate):
         self.window.setWindowFlags(QtCore.Qt.WindowType.Tool)
         self.window.resize(800, 500)
 
-        self.plugin_manage = PluginManage()
+        self.plugin_manage = PluginManagePage()
         self.window.addTab(self.plugin_manage, api.T.gt("pm"))
         self.setting = SettingPage()
         self.window.addTab(self.setting, api.T.gt("st.pg.setting"))
@@ -39,12 +39,12 @@ class MainWindow(Core.PluginMenuItemTemplate):
         super().trigger()
         self.window.hide()
         self.window.show()
-        self.plugin_manage.refresh_func()
+        self.plugin_manage.refresh_table()
 
     def destroy(self):
         super().destroy()
-        self.window.deleteLater()
+        self.window.close()
 
 
 main_window = MainWindow()
-api.menu_structure = [api.classes.ElementItem("#", api.T.gt("pt"), main_window)]
+api.menu_structure = [api.contracts.ElementItem("#", api.T.gt("pt"), main_window)]

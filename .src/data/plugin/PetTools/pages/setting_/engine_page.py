@@ -2,7 +2,7 @@ import typing
 
 if typing.TYPE_CHECKING:
     from Lib.plugin import *
-    
+
     from .builder import *
 
 api.import_to_self("lib", "plugin", globals())
@@ -22,7 +22,7 @@ class EnginePage(QtWidgets.QWidget):
         self.page_structure: typing.Dict[str, typing.Any] = {
             "load_pet": {
                 "_type": "item",
-                "_valueType": "lineedit",
+                "_value_type": "lineedit",
                 "_id": "load_pet",
                 "_label": {"zh-cn": "加载宠物", "en-us": "Load Pet"},
                 "_placeholder": {"zh-cn": "宠物 id", "en-us": "Pet id"},
@@ -33,10 +33,10 @@ class EnginePage(QtWidgets.QWidget):
             },
             "language": {
                 "_type": "item",
-                "_valueType": "language",
+                "_value_type": "language",
                 "_id": "language",
                 "_label": {"zh-cn": "语言", "en-us": "Language"},
-                "_valueList": ["zh-cn", "en-us"],
+                "_value_list": ["zh-cn", "en-us"],
                 "_default": api.setting.language,
             },
         }

@@ -10,11 +10,11 @@ if typing.TYPE_CHECKING:
 api.import_to_self("lib", "plugin", globals())
 api.import_to_self("lib", "help", globals())
 
-L = api.classes.Logger(logging.getLogger(__name__))
+L = api.contracts.Logger(logging.getLogger(__name__))
 T = api.T
 
 
-def about():
+def show_about():
     """
     Show a small overview of Lib, with a link that opens the help page
     """
@@ -29,20 +29,20 @@ def about():
     dialog.setMinimumWidth(420)
     layout = QtWidgets.QVBoxLayout(dialog)
 
-    overview = QtWidgets.QLabel()
-    overview.setText(api.T.gt("lib.about.over"))
-    overview.setWordWrap(True)
-    overview.setTextInteractionFlags(
+    overview_label = QtWidgets.QLabel()
+    overview_label.setText(api.T.gt("lib.about.over"))
+    overview_label.setWordWrap(True)
+    overview_label.setTextInteractionFlags(
         QtCore.Qt.TextInteractionFlag.TextSelectableByMouse
     )
-    layout.addWidget(overview)
+    layout.addWidget(overview_label)
 
-    more = QtWidgets.QLabel()
-    more.setText(f'<a href="docs">{api.T.gt("lib.about.more")}</a>')
-    more.setOpenExternalLinks(False)
-    layout.addWidget(more)
+    more_label = QtWidgets.QLabel()
+    more_label.setText(f'<a href="docs">{api.T.gt("lib.about.more")}</a>')
+    more_label.setOpenExternalLinks(False)
+    layout.addWidget(more_label)
 
-    def open_docs(_link: str):
+    def open_docs(_: str):
         window = docs_window()
         window.show()
         window.raise_()
@@ -50,6 +50,6 @@ def about():
         dialog.close()
         L.dx(T, "lib.about.open")
 
-    more.linkActivated.connect(open_docs)
+    more_label.linkActivated.connect(open_docs)
     L.dx(T, "lib.about.show")
     dialog.show()

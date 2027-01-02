@@ -1,9 +1,9 @@
 import logging
 import sys
 
-from .common.dir import dir_generate
+from .common.dir import generate_dir
 
-dir_generate(
+generate_dir(
     "./",
     {
         "data": {

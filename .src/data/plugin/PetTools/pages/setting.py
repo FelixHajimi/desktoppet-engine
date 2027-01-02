@@ -13,7 +13,7 @@ api.import_to_self("lib", "plugin", globals())
 api.import_to_self(api.plugin_id, "pages/setting_/builder", globals())
 api.import_to_self(api.plugin_id, "pages/setting_/engine_page", globals())
 api.import_to_self(api.plugin_id, "pages/setting_/pet_page", globals())
-L = api.classes.Logger(logging.getLogger(__name__))
+L = api.contracts.Logger(logging.getLogger(__name__))
 T = api.T
 
 

@@ -19,37 +19,37 @@ class ElementItem:
 
 
 @dataclass
-class ContainerItemHead:
+class ContainerItemHeader:
     kind: str
     label: str
 
 
 ContainerItem = typing.List[
-    typing.Union[ContainerItemHead, "ContainerItem", ElementItem]
+    typing.Union[ContainerItemHeader, "ContainerItem", ElementItem]
 ]
 MenuStructure = typing.List[typing.Union[ContainerItem, ElementItem]]
 
 
-def menu_generate(master: QtWidgets.QMenu, structure: MenuStructure):
-    for item in structure:
-        if isinstance(item, ContainerItemHead):
-            master.setTitle(item.label)
+def generate_menu(parent: QtWidgets.QMenu, menu_structure: MenuStructure):
+    for item in menu_structure:
+        if isinstance(item, ContainerItemHeader):
+            parent.setTitle(item.label)
             continue
         elif isinstance(item, list):
-            new_menu = QtWidgets.QMenu(master)
-            menu_generate(new_menu, item)
-            master.addMenu(new_menu)
+            new_menu = QtWidgets.QMenu(parent)
+            generate_menu(new_menu, item)
+            parent.addMenu(new_menu)
         elif isinstance(item, ElementItem):
             if item.kind == "$":
-                new_action = QtGui.QAction(item.label, master)
+                new_action = QtGui.QAction(item.label, parent)
                 new_action.triggered.connect(item.callback)
-                master.addAction(new_action)
+                parent.addAction(new_action)
             elif item.kind == "#":
-                new_action = QtGui.QAction(item.label, master)
+                new_action = QtGui.QAction(item.label, parent)
                 new_action.triggered.connect(item.callback.trigger)
-                master.addAction(new_action)
+                parent.addAction(new_action)
             elif item.kind == "-":
-                master.addSeparator()
+                parent.addSeparator()
             else:
                 L.wx(T, "lg.mn.unk", item=item.kind)
         else:

@@ -7,7 +7,7 @@ The engine first reads `enter` from `config.json`, then execs the same-named `.p
 The most important thing to do in the entry is hand over the menu:
 
 ```python
-api.menu_structure = [api.classes.ElementItem("$", api.T.gt("demo.menu"), run)]
+api.menu_structure = [api.contracts.ElementItem("$", api.T.gt("demo.menu"), run)]
 ```
 
 `menu_structure` is re-read on every right click. All modules of one plugin share the same `api` object, so assigning it in any module takes effect; putting it in the entry only keeps the assembly in one place, it is not a requirement.
@@ -37,13 +37,11 @@ Every module of a plugin is exec'd once, and the top-level code in a module is i
 - `init` the engine does not call it automatically right now; call it yourself when a menu item has to adjust to the current state
 - `trigger` when a menu item is clicked
 - `destroy` when the plugin unloads; stop what must stop and close what must close
-- `before` before one plugin operation
-- `after` after one plugin operation
 
-If cleanup does not fit naturally on a menu item, register it in `destroy_funcs`:
+If cleanup does not fit naturally on a menu item, register it in `destroy_hooks`:
 
 ```python
-destroy_funcs.append(stop_timer)
+destroy_hooks.append(stop_timer)
 ```
 
 ## Timed callbacks

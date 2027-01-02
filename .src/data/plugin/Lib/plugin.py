@@ -12,13 +12,13 @@ class Core:
     Store some classes and methods that are frequently used
     """
 
-    class PluginMenuItemTemplate:
+    class BaseMenuItem:
         """
         Base class for creating menu items
         """
 
         def __init__(self):
-            _menu_items.append(self)
+            _destroy_items.append(self)
 
         def init(self):
             """
@@ -33,16 +33,6 @@ class Core:
         def destroy(self):
             """
             Execute "destroy" when destroy the plugin
-            """
-
-        def before(self, id: str):
-            """
-            Some code that needs to be executed before the id operation
-            """
-
-        def after(self, id: str):
-            """
-            Some code that needs to be executed after the id operation
             """
 
     class Logger:
@@ -73,7 +63,7 @@ class Core:
         def e(self, message: str, stacklevel: int = 1):
             """error"""
 
-        def factory(self, kind: typing.Callable):
+        def make_shortcut(self, kind: typing.Callable):
             """
             Build one shortcut that translates the text key and then writes it
             """
@@ -134,7 +124,7 @@ class Core:
 
         api: "API"
 
-    class Translater:
+    class Translator:
         """
         Read one language.json inside the plugin zip, fall back to en-us
         """
@@ -174,20 +164,20 @@ class Core:
         gt = get_text
 
     @dataclass
-    class Variable:
+    class RunningState:
         """
         Properties used during program execution
         """
 
         press_pos: QtCore.QPoint
         position: typing.List[float]
-        motion: typing.List[float]
-        physical_sim: bool
-        anim_switch: bool
+        velocity: typing.List[float]
+        physics_enabled: bool
+        animation_enabled: bool
         last_pos: QtCore.QPoint
 
     @dataclass
-    class Classes:
+    class Contracts:
         """
         Some declarative menu items and the classes the engine hands over
         """
@@ -203,7 +193,7 @@ class Core:
             callback: typing.Callable = lambda: None
 
         @dataclass
-        class ContainerItemHead:
+        class ContainerItemHeader:
             """
             Container menu item head
             """
@@ -212,17 +202,17 @@ class Core:
             label: str
 
         ContainerItem = typing.List[
-            typing.Union[ContainerItemHead, "ContainerItem", ElementItem]
+            typing.Union[ContainerItemHeader, "ContainerItem", ElementItem]
         ]
         MenuStructure = typing.List[typing.Union[ContainerItem, ElementItem]]
 
         @dataclass
         class UpdateFuncItem:
-            func: typing.Callable
+            callback: typing.Callable
             delay: int
             last_time: float
 
-        Translater: typing.Type["Core.Translater"]
+        Translator: typing.Type["Core.Translator"]
         Logger: typing.Type["Core.Logger"]
 
     @dataclass
@@ -302,8 +292,8 @@ class Core:
             Run the update callbacks registered by every plugin, delay is in milliseconds
             """
 
-        def join_menu_structure(
-            self, plugin_id: str, menu_structure: "Core.Classes.MenuStructure"
+        def merge_menu_structure(
+            self, plugin_id: str, menu_structure: "Core.Contracts.MenuStructure"
         ):
             """
             Put the plugin menu into the programe menu
@@ -314,14 +304,14 @@ class Core:
         Program main window
         """
 
-        v: "Core.Variable"
+        v: "Core.RunningState"
         plugin_manager: "Core.PluginManager"
         missing_movies: typing.Set[str]
         pet: QtWidgets.QLabel
         movie: QtGui.QMovie
         main_timer: QtCore.QTimer
 
-        def main_func(self):
+        def tick(self):
             """
             Run once per timer tick: physics, animation and plugin update callbacks
             """
@@ -364,32 +354,32 @@ class API:
     """
 
     # Need to set
-    menu_structure: Core.Classes.MenuStructure
+    menu_structure: Core.Contracts.MenuStructure
 
     # Can change
-    v: Core.Variable
+    v: Core.RunningState
     plugin_manager: Core.PluginManager
-    update_func: typing.List[Core.Classes.UpdateFuncItem]
+    update_func: typing.List[Core.Contracts.UpdateFuncItem]
 
     # Value
     plugin_id: str
     pet_config: Core.PetConfig
     setting: Core.Setting
     dir_path: Core.DirPath
-    data_dir: str
+    plugin_data_dir: str
     left_edge: int
     right_edge: int
     top_edge: int
     bottom_edge: int
 
     # Callable
-    T: Core.Translater
+    T: Core.Translator
 
-    # Classes
-    classes: Core.Classes
+    # Contracts
+    contracts: Core.Contracts
     main_window: Core.MainWindow
 
-    def import_to(
+    def import_module(
         self,
         plugin_id: str,
         key: str,
@@ -409,27 +399,19 @@ def destroy():
     """
     It is usually used to close the plugin and destroy the plugin's properties and methods
     """
-    for item in _menu_items:
+    for item in _destroy_items:
         item.destroy()
-    _menu_items.clear()
-    for func in destroy_funcs:
-        func()
+    _destroy_items.clear()
+    for callback in destroy_hooks:
+        callback()
 
 
-def execute_action(id: str, action: typing.Callable):
-    for item in _menu_items:
-        item.before(id)
-    action()
-    for item in _menu_items:
-        item.after(id)
-
-
-_menu_items: typing.List["Core.PluginMenuItemTemplate"] = []
+_destroy_items: typing.List["Core.BaseMenuItem"] = []
 """
 Used to destroy menu items
 """
 
-destroy_funcs: typing.List[typing.Callable] = []
+destroy_hooks: typing.List[typing.Callable] = []
 """
 Some custom functions can be executed during destruction
 """

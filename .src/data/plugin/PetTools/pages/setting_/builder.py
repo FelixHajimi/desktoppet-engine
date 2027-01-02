@@ -23,24 +23,24 @@ def create_settings(
             new_item_layout = QtWidgets.QHBoxLayout()
             new_item = QtWidgets.QWidget()
             new_item.setLayout(new_item_layout)
-            if item["_valueType"] == "language":
+            if item["_value_type"] == "language":
                 new_widget = QtWidgets.QComboBox()
                 new_widget.setObjectName(item["_id"])
-                new_widget.addItems(item["_valueList"])
+                new_widget.addItems(item["_value_list"])
                 new_widget.setCurrentText(item["_default"])
                 new_item_layout.addWidget(new_widget)
-            elif item["_valueType"] == "combobox":
+            elif item["_value_type"] == "combobox":
                 new_widget = QtWidgets.QComboBox()
                 new_widget.setObjectName(item["_id"])
-                new_widget.addItems(item["_valueList"][language])
+                new_widget.addItems(item["_value_list"][language])
                 new_widget.setCurrentText(item["_default"][language])
                 new_item_layout.addWidget(new_widget)
-            elif item["_valueType"] == "checkbox":
+            elif item["_value_type"] == "checkbox":
                 new_widget = QtWidgets.QCheckBox()
                 new_widget.setObjectName(item["_id"])
                 new_widget.setChecked(item["_default"][language])
                 new_item_layout.addWidget(new_widget)
-            elif item["_valueType"] == "slider":
+            elif item["_value_type"] == "slider":
                 new_widget = QtWidgets.QSlider()
                 new_widget.setObjectName(item["_id"])
                 new_widget.setOrientation(QtCore.Qt.Orientation.Horizontal)
@@ -56,8 +56,8 @@ def create_settings(
                     + f"({item['_min']}-{item['_max']})"
                 )
                 new_widget.valueChanged.connect(
-                    lambda _, item=item, new_widget=new_widget, newWidgetLabel=new_sub_widget: (
-                        newWidgetLabel.setText(
+                    lambda _, item=item, new_widget=new_widget, new_widget_label=new_sub_widget: (
+                        new_widget_label.setText(
                             item["_prefix"][language]
                             + str(new_widget.value())
                             + item["_suffix"][language]
@@ -66,7 +66,7 @@ def create_settings(
                     )
                 )
                 new_item_layout.addWidget(new_sub_widget)
-            elif item["_valueType"] == "spinbox":
+            elif item["_value_type"] == "spinbox":
                 new_widget = QtWidgets.QSpinBox()
                 new_widget.setObjectName(item["_id"])
                 new_widget.setMinimum(item["_min"])
@@ -81,8 +81,8 @@ def create_settings(
                     + f"({item['_min']}-{item['_max']})"
                 )
                 new_widget.valueChanged.connect(
-                    lambda _, item=item, new_widget=new_widget, newWidgetLabel=new_sub_widget: (
-                        newWidgetLabel.setText(
+                    lambda _, item=item, new_widget=new_widget, new_widget_label=new_sub_widget: (
+                        new_widget_label.setText(
                             item["_prefix"][language]
                             + str(new_widget.value())
                             + item["_suffix"][language]
@@ -91,13 +91,13 @@ def create_settings(
                     )
                 )
                 new_item_layout.addWidget(new_sub_widget)
-            elif item["_valueType"] == "lineedit":
+            elif item["_value_type"] == "lineedit":
                 new_widget = QtWidgets.QLineEdit()
                 new_widget.setObjectName(item["_id"])
                 new_widget.setPlaceholderText(item["_placeholder"][language])
                 new_widget.setText(item["_default"][language])
                 new_item_layout.addWidget(new_widget)
-            elif item["_valueType"] == "filepicker":
+            elif item["_value_type"] == "filepicker":
                 new_widget = QtWidgets.QLineEdit()
                 new_widget.setObjectName(item["_id"])
                 new_widget.setText(item["_default"])
@@ -115,7 +115,7 @@ def create_settings(
 
                 new_sub_widget.clicked.connect(open_dialog)
                 new_item_layout.addWidget(new_sub_widget)
-            elif item["_valueType"] == "colorpicker":
+            elif item["_value_type"] == "colorpicker":
                 new_widget = QtWidgets.QLineEdit()
                 new_widget.setObjectName(item["_id"])
                 new_widget.setText(item["_default"])
