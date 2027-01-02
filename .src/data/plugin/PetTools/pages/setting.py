@@ -13,7 +13,8 @@ api.import_to_self("lib", "plugin", globals())
 api.import_to_self(api.plugin_id, "pages/setting_/builder", globals())
 api.import_to_self(api.plugin_id, "pages/setting_/engine_page", globals())
 api.import_to_self(api.plugin_id, "pages/setting_/pet_page", globals())
-logger = logging.getLogger(__name__)
+L = api.classes.Logger(logging.getLogger(__name__))
+T = api.T
 
 
 class SettingPage(QtWidgets.QWidget):
@@ -36,7 +37,7 @@ class SettingPage(QtWidgets.QWidget):
         self.tab.addTab(wrap_scroll(self.engine_page), api.T.gt("st.pg.engine"))
         self.pet_page = PetPage()
         self.tab.addTab(wrap_scroll(self.pet_page), api.T.gt("st.pg.pet"))
-        logger.debug(api.T.gt("pt.lg.set_built", count=self.tab.count()))
+        L.dx(T, "pt.lg.set_built", count=self.tab.count())
 
         self.button_area = QtWidgets.QWidget()
         self.button_layout = QtWidgets.QHBoxLayout(self.button_area)
@@ -62,13 +63,12 @@ class SettingPage(QtWidgets.QWidget):
             pet_config = self.pet_page.collect_data()
             with open(api.dir_path.pet[1].config, "w", encoding="utf-8") as f:
                 json.dump(pet_config, f, ensure_ascii=False, indent=4)
-        except Exception as error:
-            logger.exception(api.T.gt("pt.lg.set_save_fail", error=error))
+        except Exception:
+            L.ex(T, "pt.lg.set_save_fail")
             return
-        logger.info(
-            api.T.gt(
-                "pt.lg.set_saved",
-                setting=api.dir_path.setting,
-                pet=api.dir_path.pet[1].config,
-            )
+        L.ix(
+            T,
+            "pt.lg.set_saved",
+            setting=api.dir_path.setting,
+            pet=api.dir_path.pet[1].config,
         )

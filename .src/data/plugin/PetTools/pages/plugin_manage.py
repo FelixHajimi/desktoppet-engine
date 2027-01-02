@@ -8,7 +8,8 @@ if typing.TYPE_CHECKING:
     from Lib.plugin import *
 
 api.import_to_self("lib", "plugin", globals())
-logger = logging.getLogger(__name__)
+L = api.classes.Logger(logging.getLogger(__name__))
+T = api.T
 
 
 class PluginManage(QtWidgets.QWidget):
@@ -67,13 +68,7 @@ class PluginManage(QtWidgets.QWidget):
                     UnicodeDecodeError,
                     TypeError,
                 ) as error:
-                    logger.warning(
-                        api.T.gt(
-                            "pt.lg.read_fail",
-                            path=os.path.basename(selectPath),
-                            error=error,
-                        )
-                    )
+                    L.ex(T, "pt.lg.read_fail", path=os.path.basename(selectPath))
                     self.message_view.setText(api.T.gt("pt.msg.broken", error=error))
                     return
                 self.message_view.setText(f"""{api.T.gt("pt.msg.path")}: {selectPath}
@@ -123,9 +118,7 @@ class PluginManage(QtWidgets.QWidget):
         for item in self.plugin_table.selectedItems():
             if item.data(QtCore.Qt.ItemDataRole.UserRole):
                 paths.append(item.data(QtCore.Qt.ItemDataRole.UserRole))
-        logger.debug(
-            api.T.gt("pt.lg.act_begin", action=func.__name__, count=len(paths))
-        )
+        L.dx(T, "pt.lg.act_begin", action=func.__name__, count=len(paths))
         for path in paths:
             try:
                 with zipfile.ZipFile(path).open("config.json") as f:
@@ -137,35 +130,16 @@ class PluginManage(QtWidgets.QWidget):
                 ValueError,
                 UnicodeDecodeError,
                 TypeError,
-            ) as error:
-                logger.warning(
-                    api.T.gt(
-                        "pt.lg.read_fail",
-                        path=os.path.basename(path),
-                        error=error,
-                    )
-                )
+            ):
+                L.ex(T, "pt.lg.read_fail", path=os.path.basename(path))
                 continue
             try:
                 result = func(config.id)
-            except Exception as error:
-                logger.exception(
-                    api.T.gt(
-                        "pt.lg.act_exc",
-                        action=func.__name__,
-                        id=config.id,
-                        error=error,
-                    )
-                )
+            except Exception:
+                L.ex(T, "pt.lg.act_exc", action=func.__name__, id=config.id)
                 continue
             if not result:
-                logger.warning(
-                    api.T.gt(
-                        "pt.lg.act_fail",
-                        action=func.__name__,
-                        id=config.id,
-                    )
-                )
+                L.wx(T, "pt.lg.act_fail", action=func.__name__, id=config.id)
         self.refresh_func()
 
     def refresh_func(self):
@@ -191,14 +165,8 @@ class PluginManage(QtWidgets.QWidget):
                     ValueError,
                     UnicodeDecodeError,
                     TypeError,
-                ) as error:
-                    logger.warning(
-                        api.T.gt(
-                            "pt.lg.read_fail",
-                            path=os.path.basename(path),
-                            error=error,
-                        )
-                    )
+                ):
+                    L.ex(T, "pt.lg.read_fail", path=os.path.basename(path))
                     continue
                 id_item = QtWidgets.QTableWidgetItem()
                 id_item.setText(config.id)
@@ -234,13 +202,12 @@ class PluginManage(QtWidgets.QWidget):
                 self.plugin_table.setItem(index, 0, id_item)
                 self.plugin_table.setItem(index, 1, name_item)
                 self.plugin_table.setItem(index, 2, state_item)
-                logger.debug(
-                    api.T.gt(
-                        "pt.lg.read_p",
-                        id=config.id,
-                        state=state_item.text(),
-                        path=os.path.basename(path),
-                    )
+                L.dx(
+                    T,
+                    "pt.lg.read_p",
+                    id=config.id,
+                    state=state_item.text(),
+                    path=os.path.basename(path),
                 )
                 index += 1
         model = self.plugin_table.selectionModel()
@@ -248,4 +215,4 @@ class PluginManage(QtWidgets.QWidget):
         flags = QtCore.QItemSelectionModel.SelectionFlag.Select
         for item in select_items:
             model.select(item, flags)
-        logger.debug(api.T.gt("pt.lg.ref_done", count=index))
+        L.dx(T, "pt.lg.ref_done", count=index)

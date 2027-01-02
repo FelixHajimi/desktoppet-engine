@@ -6,7 +6,7 @@ if typing.TYPE_CHECKING:
 
 api.import_to_self("lib", "plugin", globals())
 
-logger = logging.getLogger(__name__)
+L = api.classes.Logger(logging.getLogger(__name__))
 T = api.T
 
 
@@ -226,13 +226,13 @@ class CommandLinePage(QtWidgets.QWidget):
 
     def execute_func(self):
         script = self.parse(self.input_edit.toPlainText())
-        logger.debug(T.gt("pt.cl.log.script", count=len(script)))
+        L.dx(T, "pt.cl.log.script", count=len(script))
         self.append_output(T.gt("pt.cl.log.script", count=len(script)))
         try:
             self.runner = self.run(script)
             self.pump(self.runner)
         except Exception as error:
-            logger.exception(T.gt("pt.cl.log.exception", error=error))
+            L.ex(T, "pt.cl.log.exception")
             self.append_output(T.gt("pt.cl.log.failed", error=error))
 
     def parse(self, command: str) -> typing.List[typing.List[str]]:
@@ -259,11 +259,11 @@ class CommandLinePage(QtWidgets.QWidget):
             if command_name in [
                 item for item in dir(self.executor) if not item.startswith("_")
             ]:
-                logger.debug(T.gt("pt.cl.log.execute", command=" ".join(command)))
+                L.dx(T, "pt.cl.log.execute", command=" ".join(command))
                 self.append_output(T.gt("pt.cl.log.execute", command=" ".join(command)))
                 getattr(self.executor, command_name)(*command[1:])
             else:
-                logger.warning(T.gt("pt.cl.log.unknown", command=" ".join(command)))
+                L.wx(T, "pt.cl.log.unknown", command=" ".join(command))
                 self.append_output(T.gt("pt.cl.log.unknown", command=" ".join(command)))
 
     def pump(self, runner: typing.Generator[float, None, None]):
@@ -275,7 +275,7 @@ class CommandLinePage(QtWidgets.QWidget):
             self.runner = None
             return
         except Exception as error:
-            logger.exception(T.gt("pt.cl.log.exception", error=error))
+            L.ex(T, "pt.cl.log.exception")
             self.append_output(T.gt("pt.cl.log.failed", error=error))
             self.runner = None
             return
