@@ -153,6 +153,20 @@ class MainWindow(QtWidgets.QWidget):
         if event.buttons() == QtCore.Qt.MouseButton.LeftButton:
             moved_pos = event.globalPos() - self.v.press_pos
             self.v.position = list(moved_pos.toTuple())
+            self.v.position[0] = max(
+                state.left_edge,
+                min(
+                    self.v.position[0],
+                    state.right_edge - state.pet_config.pet_size[0],
+                ),
+            )
+            self.v.position[1] = max(
+                state.top_edge,
+                min(
+                    self.v.position[1],
+                    state.bottom_edge - state.pet_config.pet_size[1],
+                ),
+            )
             now_pos = event.globalPos()
             self.v.velocity = list((now_pos - self.v.last_pos).toTuple())
             self.v.last_pos = now_pos
