@@ -44,8 +44,8 @@ class PluginManager:
                 ValueError,
                 UnicodeDecodeError,
                 TypeError,
-            ) as error:
-                L.wx(T, "lg.p.src_fail", path=os.path.basename(path), error=error)
+            ):
+                L.ex(T, "lg.p.src_fail", path=os.path.basename(path))
                 continue
         if zip_file is None:
             for path in state.dir_path.plugin[1]:
@@ -62,8 +62,8 @@ class PluginManager:
                     ValueError,
                     UnicodeDecodeError,
                     TypeError,
-                ) as error:
-                    L.wx(T, "lg.p.src_fail", path=os.path.basename(path), error=error)
+                ):
+                    L.ex(T, "lg.p.src_fail", path=os.path.basename(path))
                     continue
             if zip_file is None:
                 L.dx(T, "lg.p.nf", id=plugin_id, count=len(state.dir_path.plugin[1]))
@@ -118,10 +118,8 @@ class PluginManager:
             if hasattr(plugin_module, "destroy"):
                 try:
                     plugin_module.destroy()
-                except Exception as error:
-                    L.logger.exception(
-                        T.gt("lg.p.destroy_fail", id=plugin_id, error=error)
-                    )
+                except Exception:
+                    L.ex(T, "lg.p.destroy_fail", id=plugin_id)
             del_list = []
             for key in import_files:
                 if key[0] == plugin_id:
@@ -208,10 +206,8 @@ class PluginManager:
                 "exec",
             )
             exec(code_object, plugin_module.__dict__)
-        except Exception as error:
-            L.logger.exception(
-                T.gt("lg.p.enter_fail", id=plugin_id, enter=file_name, error=error)
-            )
+        except Exception:
+            L.ex(T, "lg.p.enter_fail", id=plugin_id, enter=file_name)
             return False
         L.ix(
             T,
@@ -231,11 +227,9 @@ class PluginManager:
                     item.last_time = time.monotonic() * 1000
                     try:
                         item.func()
-                    except Exception as error:
+                    except Exception:
                         plugin.api.update_func.remove(item)
-                        L.logger.exception(
-                            T.gt("lg.p.upd_fail", id=plugin_id, error=error)
-                        )
+                        L.ex(T, "lg.p.upd_fail", id=plugin_id)
 
     def join_menu_structure(self, plugin_id: str, menu_structure: MenuStructure):
         plugin = self.get_plugin(plugin_id)

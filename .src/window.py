@@ -130,9 +130,9 @@ class Window(QtWidgets.QWidget):
                     self.load_movie("idle.gif")
 
             self.plugin_manager.run_update()
-        except Exception as error:
+        except Exception:
             self.main_timer.stop()
-            L.logger.exception(T.gt("lg.w.crash", error=error))
+            L.ex(T, "lg.w.crash")
 
     def mousePressEvent(self, event: QtGui.QMouseEvent):
         super().mousePressEvent(event)
@@ -210,8 +210,8 @@ class Window(QtWidgets.QWidget):
         try:
             L.dx(T, "lg.w.mn_open", count=len(menu.actions()))
             menu.exec_(event.globalPos())
-        except Exception as error:
-            L.logger.exception(T.gt("lg.w.mn_fail", error=error))
+        except Exception:
+            L.ex(T, "lg.w.mn_fail")
 
     def closeEvent(self, event: QtGui.QCloseEvent):
         super().closeEvent(event)

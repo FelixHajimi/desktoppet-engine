@@ -29,12 +29,12 @@
         "en-us": "Soft restart done: now running pet {pet}, language {language}"
     },
     "lg.a.rs_win_fail": {
-        "zh-cn": "软重启失败: 无法创建新窗口, 已回到旧窗口: {error}",
-        "en-us": "Soft restart failed: can not build the new window, kept the old one: {error}"
+        "zh-cn": "软重启失败: 无法创建新窗口, 已回到旧窗口",
+        "en-us": "Soft restart failed: can not build the new window, kept the old one"
     },
     "lg.app.crash": {
-        "zh-cn": "事件循环里出现未捕获异常: {error}",
-        "en-us": "Uncaught exception in the event loop: {error}"
+        "zh-cn": "事件循环里出现未捕获异常",
+        "en-us": "Uncaught exception in the event loop"
     },
     "lg.app.exit": {
         "zh-cn": "程序退出, 返回码 {code}",
@@ -45,32 +45,32 @@
         "en-us": "Startup: version {version}, pet {pet}, language {language}, screen edges left={left} top={top} right={right} bottom={bottom}"
     },
     "lg.ld.lang_fail": {
-        "zh-cn": "读取语言文件失败: {path}\n{error}",
-        "en-us": "Can not read the language file {path}\n{error}"
+        "zh-cn": "读取语言文件失败: {path}",
+        "en-us": "Can not read the language file {path}"
     },
     "lg.ld.p_fail": {
-        "zh-cn": "扫描插件目录失败: {path}\n{error}",
-        "en-us": "Can not list the plugin folder {path}\n{error}"
+        "zh-cn": "扫描插件目录失败: {path}",
+        "en-us": "Can not list the plugin folder {path}"
     },
     "lg.ld.pet_fail": {
-        "zh-cn": "读取桌宠 {pet} 失败, 已跳过\n{error}",
-        "en-us": "Can not read pet {pet}, skipped\n{error}"
+        "zh-cn": "读取桌宠 {pet} 失败, 已跳过",
+        "en-us": "Can not read pet {pet}, skipped"
     },
     "lg.ld.pet_miss": {
         "zh-cn": "找不到要加载的桌宠 {pet}, 检查 setting.json 里的 load_pet",
         "en-us": "Pet {pet} not found, check load_pet in setting.json"
     },
     "lg.ld.pets_fail": {
-        "zh-cn": "扫描桌宠目录失败: {path}\n{error}",
-        "en-us": "Can not list the pet folder {path}\n{error}"
+        "zh-cn": "扫描桌宠目录失败: {path}",
+        "en-us": "Can not list the pet folder {path}"
     },
     "lg.ld.res_fail": {
-        "zh-cn": "读取素材目录失败: {path}\n{error}",
-        "en-us": "Can not read the resource folder {path}\n{error}"
+        "zh-cn": "读取素材目录失败: {path}",
+        "en-us": "Can not read the resource folder {path}"
     },
     "lg.ld.set_fail": {
-        "zh-cn": "读取设置文件失败: {path}\n{error}",
-        "en-us": "Can not read the setting file {path}\n{error}"
+        "zh-cn": "读取设置文件失败: {path}",
+        "en-us": "Can not read the setting file {path}"
     },
     "lg.mn.unk": {
         "zh-cn": "右键菜单里出现无法识别的项 {item}, 已跳过",
@@ -81,12 +81,12 @@
         "en-us": "Plugin {id} does not allow pet {pet}, its allow list is {allow}"
     },
     "lg.p.destroy_fail": {
-        "zh-cn": "插件 {id} 的 destroy 抛出异常, 卸载继续进行: {error}",
-        "en-us": "Plugin {id} destroy raised an exception, unload continued: {error}"
+        "zh-cn": "插件 {id} 的 destroy 抛出异常, 卸载继续进行",
+        "en-us": "Plugin {id} destroy raised an exception, unload continued"
     },
     "lg.p.enter_fail": {
-        "zh-cn": "插件 {id} 执行入口 {enter} 时抛出异常: {error}",
-        "en-us": "Plugin {id} entry {enter} raised an exception: {error}"
+        "zh-cn": "插件 {id} 执行入口 {enter} 时抛出异常",
+        "en-us": "Plugin {id} entry {enter} raised an exception"
     },
     "lg.p.enter_miss": {
         "zh-cn": "插件 {id} 的插件包里没有入口 {enter}",
@@ -125,8 +125,8 @@
         "en-us": "Plugin {id} reloaded"
     },
     "lg.p.src_fail": {
-        "zh-cn": "插件包 {path} 打不开, 已跳过\n{error}",
-        "en-us": "Plugin archive {path} can not be opened, skipped\n{error}"
+        "zh-cn": "插件包 {path} 打不开, 已跳过",
+        "en-us": "Plugin archive {path} can not be opened, skipped"
     },
     "lg.p.ul_miss": {
         "zh-cn": "无法卸载插件 {id}, 它没有被加载",
@@ -137,8 +137,8 @@
         "en-us": "Plugin {id} unloaded, modules cleaned: {modules}"
     },
     "lg.p.upd_fail": {
-        "zh-cn": "插件 {id} 的 update 回调抛出异常, 已从定时回调里移除: {error}",
-        "en-us": "Plugin {id} update callback raised an exception, removed it from the timer: {error}"
+        "zh-cn": "插件 {id} 的 update 回调抛出异常, 已从定时回调里移除",
+        "en-us": "Plugin {id} update callback raised an exception, removed it from the timer"
     },
     "lg.p.ver": {
         "zh-cn": "插件 {id} 版本不兼容: 插件要求引擎 {supported}, 当前引擎 {engine}",
@@ -165,16 +165,16 @@
         "en-us": "Window closed, pet {pet}, engine version {version}"
     },
     "lg.w.crash": {
-        "zh-cn": "主循环抛出异常, 定时器已停止, 桌宠不再移动: {error}",
-        "en-us": "Main loop raised an exception, timer stopped and the pet no longer moves: {error}"
+        "zh-cn": "主循环抛出异常, 定时器已停止, 桌宠不再移动",
+        "en-us": "Main loop raised an exception, timer stopped and the pet no longer moves"
     },
     "lg.w.icon_miss": {
         "zh-cn": "找不到图标 {icon}, 也没有 default.gif 可以兜底",
         "en-us": "Icon {icon} not found and no default.gif to fall back to"
     },
     "lg.w.mn_fail": {
-        "zh-cn": "右键菜单弹出失败: {error}",
-        "en-us": "Menu failed to show: {error}"
+        "zh-cn": "右键菜单弹出失败",
+        "en-us": "Menu failed to show"
     },
     "lg.w.mn_open": {
         "zh-cn": "右键菜单已打开: 共 {count} 项",

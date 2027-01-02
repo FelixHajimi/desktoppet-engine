@@ -16,8 +16,8 @@ def find_pet(
 ) -> typing.Optional[typing.Tuple[str, PetConfig, Pet]]:
     try:
         pet_folders = os.listdir(pets_dir)
-    except OSError as error:
-        L.wx(T, "lg.ld.pets_fail", path=pets_dir, error=error)
+    except OSError:
+        L.ex(T, "lg.ld.pets_fail", path=pets_dir)
         return None
 
     for pet_folder in pet_folders:
@@ -61,8 +61,8 @@ def find_pet(
                 ),
                 config=os.path.join(pet_dir, "config.json"),
             )
-        except (OSError, ValueError, TypeError, KeyError) as error:
-            L.wx(T, "lg.ld.pet_fail", pet=pet_folder, error=error)
+        except (OSError, ValueError, TypeError, KeyError):
+            L.ex(T, "lg.ld.pet_fail", pet=pet_folder)
             continue
         return pet_dir, pet_config, pet_path
 
@@ -81,8 +81,8 @@ def build_resource(resource_dir: str, T: Translater) -> typing.Optional[Resource
             path: os.path.join(image_dir, "movie", path)
             for path in os.listdir(os.path.join(image_dir, "movie"))
         }
-    except OSError as error:
-        L.wx(T, "lg.ld.res_fail", path=resource_dir, error=error)
+    except OSError:
+        L.ex(T, "lg.ld.res_fail", path=resource_dir)
         return None
     return Resource(image=(image_dir, Image(icon=icon, movie=movie)))
 
@@ -96,16 +96,16 @@ def build_state(data_dir: str, T: typing.Optional[Translater] = None) -> bool:
     try:
         with open(setting_path, encoding="utf-8") as f:
             setting = Setting(**json.load(f))
-    except (OSError, ValueError, TypeError) as error:
-        L.wx(T, "lg.ld.set_fail", path=os.path.basename(setting_path), error=error)
+    except (OSError, ValueError, TypeError):
+        L.ex(T, "lg.ld.set_fail", path=os.path.basename(setting_path))
         return False
 
     language_path = os.path.join(data_dir, "language.json")
     try:
         with open(language_path, encoding="utf-8") as f:
             text_map = json.load(f)
-    except (OSError, ValueError, TypeError) as error:
-        L.wx(T, "lg.ld.lang_fail", path=os.path.basename(language_path), error=error)
+    except (OSError, ValueError, TypeError):
+        L.ex(T, "lg.ld.lang_fail", path=os.path.basename(language_path))
         return False
 
     state.translater.configure(text_map, FALLBACK_MAP, setting.language)
@@ -124,8 +124,8 @@ def build_state(data_dir: str, T: typing.Optional[Translater] = None) -> bool:
             for path in os.listdir(plugin_dir)
             if path.endswith(".zip")
         ]
-    except OSError as error:
-        L.wx(T, "lg.ld.p_fail", path=plugin_dir, error=error)
+    except OSError:
+        L.ex(T, "lg.ld.p_fail", path=plugin_dir)
         return False
 
     resource = build_resource(resource_dir, T)

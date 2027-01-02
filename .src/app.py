@@ -1,3 +1,4 @@
+import logging
 import sys
 
 from .common.dir import dir_generate
@@ -15,16 +16,18 @@ dir_generate(
         }
     },
 )
+from .common.modules import Logger
 from .common.state import state
 from .init import app, main_window
 
+L = Logger(logging.getLogger(__name__))
 T = state.translater
 
 main_window.show()
 try:
     exit_code = app.exec()
-except Exception as error:
-    state.logger.exception(T.gt("lg.app.crash", error=error))
+except Exception:
+    L.ex(T, "lg.app.crash")
     raise
-state.logger.info(T.gt("lg.app.exit", code=exit_code))
+L.ix(T, "lg.app.exit", code=exit_code)
 sys.exit(exit_code)

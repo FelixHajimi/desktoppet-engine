@@ -77,16 +77,15 @@ state.left_edge = screen.left()
 state.right_edge = screen.right() + 1
 state.top_edge = screen.top()
 state.bottom_edge = screen.bottom() + 1
-state.logger.info(
-    T.gt(
-        "lg.boot",
-        version=VERSION,
-        pet=state.pet_config.id,
-        language=state.setting.language,
-        left=state.left_edge,
-        top=state.top_edge,
-        right=state.right_edge,
-        bottom=state.bottom_edge,
-    )
+L.ix(
+    T,
+    "lg.boot",
+    version=VERSION,
+    pet=state.pet_config.id,
+    language=state.setting.language,
+    left=state.left_edge,
+    top=state.top_edge,
+    right=state.right_edge,
+    bottom=state.bottom_edge,
 )
 main_window = Window()
