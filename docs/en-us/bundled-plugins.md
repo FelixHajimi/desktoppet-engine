@@ -15,7 +15,7 @@ The repository ships two plugins under `data/plugin/`, each with its source fold
 
 ### What is inside
 
-```
+```tree
 data/plugin/Lib/
 ├─ config.json     id "lib", allow_load ["*"]
 ├─ enter.py        pulls plugin.py into the entry namespace

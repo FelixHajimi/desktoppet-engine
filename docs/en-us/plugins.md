@@ -6,7 +6,7 @@ A plugin is a Python package zipped into a `.zip` under `data/plugin/`, or under
 
 ## Package layout
 
-```
+```tree
 data/plugin/Example/
 ├─ config.json      required, plugin metadata
 ├─ enter.py         required, executed once at load time

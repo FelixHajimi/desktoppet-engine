@@ -51,7 +51,7 @@ python run.py
 
 首次启动时引擎会自动补齐缺失的 `data/` 目录骨架，随后按 `data/setting.json` 的 `load_pet` 加载对应桌宠。
 
-```
+```tree
 .src/
 ├─ run.py             入口，负责注册包
 ├─ app.py             目录骨架、Qt 应用与事件循环

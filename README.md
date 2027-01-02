@@ -51,7 +51,7 @@ python run.py
 
 The engine creates the missing `data/` skeleton on first launch, then loads the pet named by `data/setting.json` → `load_pet`.
 
-```
+```tree
 .src/
 ├─ run.py                  entry point, registers the package
 ├─ app.py                  directory skeleton, Qt application, event loop

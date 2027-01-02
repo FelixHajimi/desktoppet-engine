@@ -6,7 +6,7 @@ A pet is a folder under `data/pets/` containing a `config.json` and an image dir
 
 ## Layout
 
-```
+```tree
 data/pets/Test/
 ├─ config.json          required
 ├─ resource/image/      required: idle.gif, moving.gif, icon.gif

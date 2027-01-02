@@ -30,7 +30,7 @@ python run.py
 
 On first launch the engine fills in any missing directory skeleton, then loads the pet. The skeleton it creates is:
 
-```
+```tree
 data/
 ├─ setting.json                        {"load_pet": "test", "language": "en-us"}
 ├─ language.json                       {}
