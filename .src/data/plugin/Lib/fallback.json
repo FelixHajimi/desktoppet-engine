@@ -25,7 +25,7 @@
     "lib.doc.plugin": "Plugins",
     "lib.doc.plugin_cfg": "Plugin config",
     "lib.doc.plugin_ent": "Plugin entry",
-    "lib.doc.read_fail": "Can not read the document {path}: {error}",
+    "lib.doc.read_fail": "Can not read the document {path}",
     "lib.doc.win": "Lib Documents",
     "lib.menu.about": "About Lib"
 }

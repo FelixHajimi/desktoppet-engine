@@ -10,7 +10,8 @@ if typing.TYPE_CHECKING:
 api.import_to_self("lib", "plugin", globals())
 api.import_to_self("lib", "help", globals())
 
-logger = logging.getLogger(__name__)
+L = api.classes.Logger(logging.getLogger(__name__))
+T = api.T
 
 
 def about():
@@ -47,8 +48,8 @@ def about():
         window.raise_()
         window.activateWindow()
         dialog.close()
-        logger.debug(api.T.gt("lib.about.open"))
+        L.dx(T, "lib.about.open")
 
     more.linkActivated.connect(open_docs)
-    logger.debug(api.T.gt("lib.about.show"))
+    L.dx(T, "lib.about.show")
     dialog.show()

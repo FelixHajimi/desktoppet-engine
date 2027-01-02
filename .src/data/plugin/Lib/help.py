@@ -13,7 +13,8 @@ api.import_to_self("lib", "plugin", globals())
 api.import_to_self("lib", "markdown", globals())
 api.import_to_self("lib", "tree", globals())
 
-logger = logging.getLogger(__name__)
+L = api.classes.Logger(logging.getLogger(__name__))
+T = api.T
 
 DOC_INDEX = "docs/index.json"
 DOC_DIR = "docs"
@@ -27,12 +28,12 @@ def read_doc(path: str) -> typing.Optional[str]:
 
     plugin = api.plugin_manager.get_plugin(api.plugin_id)
     if plugin is None:
-        logger.warning(api.T.gt("lib.doc.p_miss", id=api.plugin_id))
+        L.wx(T, "lib.doc.p_miss", id=api.plugin_id)
         return None
     try:
         return plugin[1].zip_file.read(path).decode("utf-8")
-    except (KeyError, OSError, UnicodeDecodeError) as error:
-        logger.warning(api.T.gt("lib.doc.read_fail", path=path, error=error))
+    except (KeyError, OSError, UnicodeDecodeError):
+        L.ex(T, "lib.doc.read_fail", path=path)
         return None
 
 
@@ -130,7 +131,7 @@ class HelpPage(QtWidgets.QWidget):
         self.tree.chosen.connect(self.show_doc)
         self.view.anchorClicked.connect(self.follow_link)
         self.tree.set_nodes(load_nodes(index, self.language))
-        logger.debug(api.T.gt("lib.doc.built", count=self.tree.topLevelItemCount()))
+        L.dx(T, "lib.doc.built", count=self.tree.topLevelItemCount())
 
     def show_doc(self, path: str):
         text = read_doc(path)
@@ -143,7 +144,7 @@ class HelpPage(QtWidgets.QWidget):
     def follow_link(self, url: QtCore.QUrl):
         link = url.toString()
         if not link.endswith(".md"):
-            logger.debug(api.T.gt("lib.doc.link_out", link=link))
+            L.dx(T, "lib.doc.link_out", link=link)
             return
         path = os.path.normpath(os.path.join(self.current_dir, link))
         self.show_doc(path.replace(os.sep, "/"))

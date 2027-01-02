@@ -104,8 +104,8 @@
         "zh-cn": "插件入口"
     },
     "lib.doc.read_fail": {
-        "en-us": "Can not read the document {path}: {error}",
-        "zh-cn": "读不到文档 {path}: {error}"
+        "en-us": "Can not read the document {path}",
+        "zh-cn": "读不到文档 {path}"
     },
     "lib.doc.win": {
         "en-us": "Lib Documents",
